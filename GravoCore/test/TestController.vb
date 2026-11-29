@@ -31,6 +31,12 @@ Public Class TestController
         GetTestChecker = currentChecker
     End Function
 
+    Public ReadOnly Property Direction As QueryLanguage
+        Get
+            Return queryLanguage
+        End Get
+    End Property
+
     ''' <summary>
     ''' Offer a test result status.
     ''' </summary>
