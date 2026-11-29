@@ -27,6 +27,7 @@ public sealed partial class QuizViewModel : ViewModelBase
     [ObservableProperty] private string _feedback = "";
     [ObservableProperty] private string _input = "";
     [ObservableProperty] private string _countText = "";
+    [ObservableProperty] private bool _expectsJapaneseAnswer;
 
     public QuizViewModel(TestController controller, UiTexts texts, IDialogService dialogs)
     {
@@ -125,6 +126,8 @@ public sealed partial class QuizViewModel : ViewModelBase
     {
         Question = _checker!.Question;
         Info = _checker.Info;
+        ExpectsJapaneseAnswer = _checker.Language == Languages.Japanese
+            && _controller.Direction == QueryLanguage.OriginalLanguage;
         ShowFeedback(() => "");
         Input = "";
         CountText = _controller.Count().ToString(CultureInfo.InvariantCulture);

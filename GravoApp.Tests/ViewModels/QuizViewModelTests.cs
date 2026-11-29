@@ -235,4 +235,42 @@ public class QuizViewModelTests
         fixture.CloseCommand.Execute(null);
         closed.Should().BeFalse();
     }
+
+    [Test]
+    public async Task ExpectsJapaneseAnswer_JapaneseActive_IsTrue()
+    {
+        var japanese = _voc.AddWord("食べる", "japanese", "食べる", "essen", WordType.Verb, reading: "たべる");
+        var fixture = Create(QueryLanguage.OriginalLanguage, japanese);
+        await fixture.StartAsync();
+        fixture.ExpectsJapaneseAnswer.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ExpectsJapaneseAnswer_JapanesePassive_IsFalse()
+    {
+        var japanese = _voc.AddWord("食べる", "japanese", "食べる", "essen", WordType.Verb, reading: "たべる");
+        var fixture = Create(QueryLanguage.TargetLanguage, japanese);
+        await fixture.StartAsync();
+        fixture.ExpectsJapaneseAnswer.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ExpectsJapaneseAnswer_NonJapanese_IsFalse()
+    {
+        var fixture = Create(QueryLanguage.OriginalLanguage, _house);
+        await fixture.StartAsync();
+        fixture.ExpectsJapaneseAnswer.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ExpectsJapaneseAnswer_MixedQuiz_UpdatesPerWord()
+    {
+        var japanese = _voc.AddWord("食べる", "japanese", "食べる", "essen", WordType.Verb, reading: "たべる");
+        var fixture = Create(QueryLanguage.OriginalLanguage, _house, japanese);
+        await fixture.StartAsync();
+        fixture.ExpectsJapaneseAnswer.Should().BeFalse();
+        fixture.Input = "house";
+        await fixture.AnswerCommand.ExecuteAsync(null);
+        fixture.ExpectsJapaneseAnswer.Should().BeTrue();
+    }
 }
