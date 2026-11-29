@@ -13,8 +13,9 @@ Public Class WordEntry
     Private ReadOnly _irregular As Boolean
     Private ReadOnly _reading As String
 
-    Protected Friend Sub New(index As Integer, word As String, pre As String, post As String, wordType As WordType, meaning As String,
-                             additionalTargetLangInfo As String, irregular As Boolean, Optional reading As String = "")
+    Protected Friend Sub New(index As Integer, word As String, pre As String, post As String, wordType As WordType,
+                             meaning As String, additionalTargetLangInfo As String, irregular As Boolean,
+                             Optional reading As String = "")
         _index = index
         _word = word
         _pre = pre
@@ -29,7 +30,8 @@ Public Class WordEntry
     ''' <summary>
     ''' Creates an entry that is not yet stored in the database; it's index is initialized to 0.
     ''' </summary>
-    Public Sub New(word As String, pre As String, post As String, wordType As WordType, meaning As String, additionalTargetLangInfo As String, irregular As Boolean, Optional reading As String = "")
+    Public Sub New(word As String, pre As String, post As String, wordType As WordType, meaning As String,
+                   additionalTargetLangInfo As String, irregular As Boolean, Optional reading As String = "")
         Me.New(0, word, pre, post, wordType, meaning, additionalTargetLangInfo, irregular, reading)
     End Sub
 

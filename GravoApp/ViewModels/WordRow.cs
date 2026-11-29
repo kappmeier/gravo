@@ -4,4 +4,4 @@ namespace GravoApp.ViewModels;
 /// <remarks>
 /// <c>Payload</c> is the Core object the row was made from, a <c>WordEntry</c> or a <c>TestWord</c>.
 /// </remarks>
-public sealed record WordRow(string Pre, string Word, string Post, string Meaning, object Payload);
+public sealed record WordRow(string Pre, string Word, string Post, string Meaning, string Reading, object Payload);

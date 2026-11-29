@@ -735,6 +735,7 @@ public sealed partial class ExplorerViewModel : ViewModelBase
             Meaning = entry.Meaning,
             WordType = Texts.DisplayWordType(entry.WordType),
             AdditionalInfo = entry.AdditionalTargetLangInfo,
+            Reading = entry.Reading,
             Irregular = YesNo(entry.Irregular),
             Marked = marked,
             SubGroup = subGroup,

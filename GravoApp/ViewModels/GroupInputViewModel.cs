@@ -122,7 +122,7 @@ public sealed partial class GroupInputViewModel : ViewModelBase
         }
         foreach (var entry in _groupData.FilterWords(value))
         {
-            Meanings.Add(new WordRow(entry.Pre, entry.Word, entry.Post, entry.Meaning, entry));
+            Meanings.Add(new WordRow(entry.Pre, entry.Word, entry.Post, entry.Meaning, entry.Reading, entry));
         }
         SelectedMeaning = Meanings.FirstOrDefault();
     }
@@ -164,7 +164,7 @@ public sealed partial class GroupInputViewModel : ViewModelBase
         Words.Clear();
         foreach (var entry in _dictionary.GetWordsAndSubWords(similar, SelectedLanguage, _mainLanguage))
         {
-            Words.Add(new WordRow(entry.Pre, entry.Word, entry.Post, entry.Meaning, entry));
+            Words.Add(new WordRow(entry.Pre, entry.Word, entry.Post, entry.Meaning, entry.Reading, entry));
         }
         SelectedWord = Words.FirstOrDefault();
         return true;

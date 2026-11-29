@@ -74,6 +74,9 @@
                     <DataGridTextColumn Header="{Binding Texts[EXPLORER_HEADLINE_ADDITIONAL_INFO]}"
                                         Binding="{Binding AdditionalInfo}" Width="110"
                                         IsVisible="{Binding ShowWordColumns}" />
+                    <DataGridTextColumn Header="{Binding Texts[WORDS_READING]}"
+                                        Binding="{Binding Reading}" Width="110"
+                                        IsVisible="{Binding ShowWordColumns}" />
                     <DataGridTextColumn Header="{Binding Texts[EXPLORER_HEADLINE_MARKED]}"
                                         Binding="{Binding Marked}" Width="45"
                                         IsVisible="{Binding ShowMarkedColumn}" />
@@ -113,6 +116,8 @@
                                         Binding="{Binding Irregular}" Width="45" />
                     <DataGridTextColumn Header="{Binding Texts[EXPLORER_HEADLINE_ADDITIONAL_INFO]}"
                                         Binding="{Binding AdditionalInfo}" Width="110" />
+                    <DataGridTextColumn Header="{Binding Texts[WORDS_READING]}"
+                                        Binding="{Binding Reading}" Width="110" />
                 </DataGrid.Columns>
             </DataGrid>
             <views:WordEditorView x:Name="WordEditor" Grid.Row="2" Margin="0,6,0,0" IsVisible="{Binding ShowEditor}" />

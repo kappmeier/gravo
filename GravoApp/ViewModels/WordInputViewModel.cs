@@ -39,6 +39,7 @@ public sealed partial class WordInputViewModel : ViewModelBase
     [ObservableProperty] private string _post = "";
     [ObservableProperty] private string _meaning = "";
     [ObservableProperty] private string _additionalInfo = "";
+    [ObservableProperty] private string _reading = "";
     [ObservableProperty] private bool _irregular;
     [ObservableProperty] private bool _marked;
     [ObservableProperty] private bool _directAdd;
@@ -233,7 +234,7 @@ public sealed partial class WordInputViewModel : ViewModelBase
             return;
         }
 
-        var entry = new WordEntry(Word, Pre, Post, SelectedWordType, Meaning, AdditionalInfo, Irregular);
+        var entry = new WordEntry(Word, Pre, Post, SelectedWordType, Meaning, AdditionalInfo, Irregular, Reading);
         var trimmedMainEntry = MainEntry.Trim();
         await _adder.AddAsync(entry, trimmedMainEntry, Language, MainLanguage,
             Texts.Format(localization.WORD_INPUT_MAIN_ENTRY_MISSING, trimmedMainEntry),
