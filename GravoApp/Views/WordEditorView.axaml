@@ -14,7 +14,7 @@
         </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="260,24,260,24,Auto">
-        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Classes="form">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Classes="form">
             <Label Content="{Binding Texts[WORDS_MAIN_ENTRY], StringFormat='{}{0}:'}" />
             <TextBox x:Name="MainEntryBox" Grid.Column="1" Text="{Binding Editor.MainEntry, Mode=TwoWay}"
                      MaxLength="{Binding Editor.Limits.DictionaryMainMaxLengthWordEntry}" />
@@ -33,6 +33,9 @@
             <Label Grid.Row="5" Content="{Binding Texts[WORDS_ADDITIONAL_INFO], StringFormat='{}{0}:'}" />
             <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Editor.AdditionalInfo, Mode=TwoWay}"
                      MaxLength="{Binding Editor.Limits.DictionaryWordsMaxLengthAdditionalTargetLangInfo}" />
+            <Label Grid.Row="6" Content="{Binding Texts[WORDS_READING], StringFormat='{}{0}:'}" />
+            <TextBox x:Name="ReadingBox" Grid.Row="6" Grid.Column="1" Text="{Binding Editor.Reading, Mode=TwoWay}"
+                     MaxLength="{Binding Editor.Limits.DictionaryWordsMaxLengthReading}" />
         </Grid>
 
         <Grid Grid.Column="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Classes="form">
