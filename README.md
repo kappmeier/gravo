@@ -5,7 +5,10 @@
 Learn a language.
 
 Vocabulary and grammar training with flashcard-style repetition for German speakers learning
-English, French, Italian, Latin or Spanish. Runs on Linux and Windows.
+English, French, Italian, Japanese, Latin or Spanish. Runs on Linux and Windows.
+
+Japanese words are stored as kanji with a kana reading. In German-to-Japanese quizzes romaji or
+and kana are both accepted. Romaji is converted to hiragana live while typing.
 
 ## Projects
 
