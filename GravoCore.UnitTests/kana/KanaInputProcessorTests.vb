@@ -45,6 +45,15 @@ Public Class KanaInputProcessorTests
     End Sub
 
     <Test>
+    Public Sub Backspace_RemovesPendingFromNonConvertible_Converts()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("h")
+        p.AppendText("l") ' pending "hl", not convertible
+        p.Backspace()     ' removes "l", pending "h"
+        p.AppendText("o").Should().Be("ほ")
+    End Sub
+
+    <Test>
     Public Sub SetText_Kana_PassesThrough()
         Dim p = New KanaInputProcessor()
         p.SetText("たべる").Should().Be("たべる")
