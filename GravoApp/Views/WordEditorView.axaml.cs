@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using Avalonia.Controls;
+using Gravo;
 using GravoApp.ViewModels.Explorer;
 
 namespace GravoApp.Views;
@@ -6,7 +8,7 @@ namespace GravoApp.Views;
 /// <summary>Shows the word panel of the vocabulary explorer as defined by the <c>WordEditorViewModel</c>.</summary>
 /// <remarks>
 /// The view shares the <c>ExplorerViewModel</c> of the explorer. After a word was added, the pre box gets the focus
-/// with its text selected.
+/// with its text selected. Kana input is enabled on the Reading box when the shown language is Japanese.
 /// </remarks>
 public partial class WordEditorView : UserControl
 {
@@ -23,11 +25,30 @@ public partial class WordEditorView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.WordAdded -= SelectPre;
+            _viewModel.Editor.PropertyChanged -= OnEditorPropertyChanged;
         }
         _viewModel = DataContext as ExplorerViewModel;
         if (_viewModel is not null)
         {
             _viewModel.WordAdded += SelectPre;
+            _viewModel.Editor.PropertyChanged += OnEditorPropertyChanged;
+            UpdateKanaInput();
+        }
+    }
+
+    private void OnEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WordEditorViewModel.Language))
+        {
+            UpdateKanaInput();
+        }
+    }
+
+    private void UpdateKanaInput()
+    {
+        if (_viewModel is not null)
+        {
+            KanaInputBehavior.SetEnabled(ReadingBox, _viewModel.Editor.Language == Languages.Japanese);
         }
     }
 
