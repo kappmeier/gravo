@@ -128,4 +128,21 @@ public class KanaInputBehaviorTests
         Press(box, Key.A);
         box.Text.Should().BeNullOrEmpty();
     }
+
+    [AvaloniaTest]
+    public void Enabled_CtrlX_DoesNotInsertX()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.A); // か
+        box.RaiseEvent(new KeyEventArgs
+        {
+            Key = Key.X,
+            KeyModifiers = KeyModifiers.Control,
+            RoutedEvent = InputElement.KeyDownEvent,
+            Route = Avalonia.Interactivity.RoutingStrategies.Tunnel
+        });
+        box.Text.Should().Be("か");
+    }
 }
