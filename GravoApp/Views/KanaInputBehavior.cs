@@ -38,21 +38,13 @@ public static class KanaInputBehavior
             box.SetValue(ProcessorProperty, new KanaInputProcessor());
             box.SetValue(LastTextProperty, box.Text ?? "");
             box.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
-            box.AddHandler(InputElement.TextInputEvent, OnTextInput, RoutingStrategies.Tunnel);
         }
         else
         {
             box.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
-            box.RemoveHandler(InputElement.TextInputEvent, OnTextInput);
             box.SetValue(ProcessorProperty, null);
             box.SetValue(LastTextProperty, null);
         }
-    }
-
-    private static void OnTextInput(object? sender, TextInputEventArgs e)
-    {
-        // Suppress the TextBox's own text insertion; KeyDown already fed the char through the processor.
-        e.Handled = true;
     }
 
     private static void OnKeyDown(object? sender, KeyEventArgs e)
@@ -60,6 +52,12 @@ public static class KanaInputBehavior
         if (sender is not TextBox box) return;
         var processor = box.GetValue(ProcessorProperty);
         if (processor is null) return;
+
+        // Let clipboard/editing shortcuts (Ctrl+X/C/V/A, etc.) through untouched
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
+        {
+            return;
+        }
 
         // Resync if the box text changed outside our handler
         var lastText = box.GetValue(LastTextProperty) ?? "";
