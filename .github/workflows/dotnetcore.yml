@@ -13,8 +13,8 @@ jobs:
       # Run tests, and ensure that the tests are actually executed. Enforce a passed-count floor.
       # `dotnet test` exits 0 when no tests are discovered, this check avoids it.
       # Bump both floors in the same commit that adds or removes tests.
-      TEST_FLOOR: 544
-      UI_TEST_FLOOR: 315
+      TEST_FLOOR: 548
+      UI_TEST_FLOOR: 316
     steps:
     - uses: actions/checkout@v7
     - name: Setup .NET

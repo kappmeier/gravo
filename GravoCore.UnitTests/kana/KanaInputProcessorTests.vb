@@ -103,6 +103,48 @@ Public Class KanaInputProcessorTests
     End Sub
 
     <Test>
+    Public Sub BackspaceAt_MidText_RemovesCharBeforeCaret()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("ta")
+        p.AppendText("be")
+        p.AppendText("ru") ' たべる
+        Dim result = p.BackspaceAt(2) ' caret between べ and る: removes べ
+        result.Text.Should().Be("たる")
+        result.Caret.Should().Be(1)
+    End Sub
+
+    <Test>
+    Public Sub BackspaceAt_InPending_RemovesPendingChar()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("ka") ' か
+        p.AppendText("t")  ' かt (pending)
+        Dim result = p.BackspaceAt(2) ' caret at end, in pending
+        result.Text.Should().Be("か")
+        result.Caret.Should().Be(1)
+    End Sub
+
+    <Test>
+    Public Sub DeleteRange_RemovesSelection()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("ta")
+        p.AppendText("be")
+        p.AppendText("ru") ' たべる
+        Dim result = p.DeleteRange(0, 1) ' delete た
+        result.Text.Should().Be("べる")
+        result.Caret.Should().Be(0)
+    End Sub
+
+    <Test>
+    Public Sub DeleteRange_KeepsTrailingRomajiPending()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("ka") ' か
+        p.AppendText("t")  ' かt
+        Dim result = p.DeleteRange(0, 1) ' delete か, leaving "t"
+        result.Text.Should().Be("t")
+        p.AppendText("a").Should().Be("た") ' t+a -> た
+    End Sub
+
+    <Test>
     Public Sub SetText_Kana_PassesThrough()
         Dim p = New KanaInputProcessor()
         p.SetText("たべる").Should().Be("たべる")
