@@ -9,7 +9,7 @@ Public Class KanaInputProcessor
     ''' <summary>Feeds input text and returns the full new display text.</summary>
     Public Function AppendText(input As String) As String
         _pending &= input
-        Dim result = KanaRomaji.RomajiToKana(_pending)
+        Dim result = KanaRomaji.RomajiToKana(_pending, KanaRomaji.RomajiMode.Ime)
         _committed &= result.Kana
         _pending = result.Remaining
         Return _committed & _pending

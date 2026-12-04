@@ -87,31 +87,67 @@ Public Class KanaRomajiTests
         result.Remaining.Should().Be("")
     End Sub
 
-    <Test>
-    Public Sub RomajiToKana_DoubleN_ReturnsCorrect()
-        Dim result = KanaRomaji.RomajiToKana("shinnen")
-        result.Kana.Should().Be("しんねん")
+    ''' <summary>
+    ''' Cases with the hatsuon mora ん in standard mode.
+    ''' </summary>
+    ''' <remark>
+    ''' In standard mode all occurrences of "n" should be converted and none should be left pending.
+    ''' - A single "n" = yes -> ん
+    ''' - Double "nn" = um -> んん
+    ''' - Double "n" when followed by a な行 digraph: "shinnen" = new year -> しんねん
+    ''' - Followed by a vowel, "n" should form a な行 digraph: "kani" = crab -> かに
+    ''' - Followed by an "y", "n" should be converted to a な行 digraph "nya" = meow -> にゃ
+    ''' - Followed by an "y" but "n" plus apostrophe should be converted to ん: "hon'ya" = bookstore -> ほんや
+    ''' - Multiple "n", e.g. a sound effect or interjection "unn" = hmmm -> うんん
+    ''' - Initial "n" in Okinawa dialect: "nma" = horse -> んま
+    ''' </remark>
+    <TestCase("n", "ん")>
+    <TestCase("nn", "んん")>
+    <TestCase("shinnen", "しんねん")>
+    <TestCase("kani", "かに")>
+    <TestCase("nya", "にゃ")>
+    <TestCase("hon'ya", "ほんや")>
+    <TestCase("unn", "うんん")>
+    <TestCase("nma", "んま")>
+    Public Sub RomajiToKana_HatsuonStandardMode_AllConverted(romaji As String, expected As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji)
+        result.Kana.Should().Be(expected)
         result.Remaining.Should().Be("")
     End Sub
 
-    <Test>
-    Public Sub RomajiToKana_DoubleN_ReturnsんWithRestN()
-        Dim result = KanaRomaji.RomajiToKana("nn")
-        result.Kana.Should().Be("ん")
-        result.Remaining.Should().Be("n")
+    ''' <summary>
+    ''' Cases with the hatsuon mora ん in UMI/IME mode.
+    ''' </summary>
+    ''' <remark>
+    ''' In live or IME mode, a trailing "n" can remain pending:
+    ''' - "kon" = こ + pending "n" (can be extended, e.g. to "nn" or "な行 digraph")
+    ''' - "nn" = ん (mode to insert a single ん in IME mode)
+    ''' - "ny" = pending "ny" (can be extended to "nya"/"にゃ")
+    ''' </remark>
+    <TestCase("kon", "こ", "n")>
+    <TestCase("nn", "ん", "")>
+    <TestCase("ny", "", "ny")>
+    Public Sub RomajiToKana_HatsuonIMEMode_ConvertedWithTrailing(romaji As String, expected As String, trailing as String)
+        Dim result = KanaRomaji.RomajiToKana(romaji, KanaRomaji.RomajiMode.Ime)
+        result.Kana.Should().Be(expected)
+        result.Remaining.Should().Be(trailing)
     End Sub
 
-    <Test>
-    Public Sub RomajiToKana_DoubleE_ReturnsCorrect()
-        Dim result = KanaRomaji.RomajiToKana("keeki")
-        result.Kana.Should().Be("けえき")
-        result.Remaining.Should().Be("")
-    End Sub
-
-    <Test>
-    Public Sub RomajiToKana_MacronDoubleE_ReturnsCorrect()
-        Dim result = KanaRomaji.RomajiToKana("kēki")
-        result.Kana.Should().Be("けえき")
+    ''' <summary>
+    ''' Cases with double vowels.
+    ''' </summary>
+    ''' <remark>
+    ''' Double e are converted correctly:
+    ''' - A true double vowel: "ee" = yes -> ええ
+    ''' - A long vowel connected with syllable: "keeki" = cake -> けえき
+    ''' - A long vowel indicated by a macron: "kēki" = cake -> けえき
+    ''' </remark>
+    <TestCase("ee", "ええ")>
+    <TestCase("keeki", "けえき")>
+    <TestCase("kēki", "けえき")>
+    Public Sub RomajiToKana_DoubleVowels_AllConverted(romaji As String, expected As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji)
+        result.Kana.Should().Be(expected)
         result.Remaining.Should().Be("")
     End Sub
 
@@ -122,11 +158,13 @@ Public Class KanaRomajiTests
         result.Remaining.Should().Be("")
     End Sub
 
-    <Test>
-    Public Sub RomajiToKana_PartialInput_ReturnsRest()
-        Dim result = KanaRomaji.RomajiToKana("k")
-        result.Kana.Should().Be("")
-        result.Remaining.Should().Be("k")
+    <TestCase("k", "", "k")>
+    <TestCase("uso!", "うそ", "!")>
+    <TestCase("nani?", "なに", "?")>
+    Public Sub RomajiToKana_PartialInput_ReturnsRest(romaji As String, expected As String, trailing as String)
+        Dim result = KanaRomaji.RomajiToKana(romaji)
+        result.Kana.Should().Be(expected)
+        result.Remaining.Should().Be(trailing)
     End Sub
 
     <Test>

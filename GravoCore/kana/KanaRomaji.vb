@@ -1,7 +1,8 @@
 Imports System.Text
 
 ''' <summary>
-''' Hepburn kana/romaji converter. Converts romaji to hiragana and kana to romaji, with canonical forms for comparison.
+''' Modified Hepburn kana/romaji converter. Converts romaji to hiragana and kana to romaji, with canonical forms
+''' for comparison.
 ''' </summary>
 Public Module KanaRomaji
 
@@ -49,23 +50,42 @@ Public Module KanaRomaji
         For Each kv In Syllables
             KanaToRomajiMap(kv.Value) = kv.Key
         Next
+        KanaToRomajiMap("ん") = "n"
     End Sub
 
     ''' <summary>
-    ''' Converts romaji to hiragana using greedy longest match. Returns the converted kana and any remaining
-    ''' unconvertible input.
+    ''' Conversion mode for <see cref="RomajiToKana"/>.
     ''' </summary>
-    Public Function RomajiToKana(romaji As String) As (Kana As String, Remaining As String)
+    Public Enum RomajiMode
+        ''' <summary>
+        ''' Standard modified Hepburn for complete words. "n" becomes ん except before a vowel or "y"
+        ''' (な行), and "n'" explicitly marks ん before a consonant, e.g. ほんや = hon'ya.
+        ''' </summary>
+        Standard
+        ''' <summary>
+        ''' IME mode for live typing. A trailing single "n" stays pending (may become na/ni/nu/ne/no/nya),
+        ''' "nn" consumes both as one ん.
+        ''' </summary>
+        Ime
+    End Enum
+
+    ''' <summary>
+    ''' Converts romaji to hiragana using greedy longest match over a modified Hepburn table.
+    ''' In <see cref="RomajiMode.Standard"/> a trailing "n" becomes ん; "n'" forces ん before a consonant.
+    ''' In <see cref="RomajiMode.Ime"/> a trailing "n" stays pending. Returns the converted kana and any
+    ''' remaining unconvertible input.
+    ''' </summary>
+    Public Function RomajiToKana(romaji As String, Optional mode As RomajiMode = RomajiMode.Standard) _
+        As (Kana As String, Remaining As String)
         If String.IsNullOrEmpty(romaji) Then Return ("", "")
 
         Dim input = romaji.ToLowerInvariant()
-        If input = "nn" Then Return ("ん", "n")
         input = ExpandMacrons(input)
 
         Dim result = New StringBuilder()
         Dim pos = 0
         While pos < input.Length
-            Dim consumed = ConsumeSyllableAt(input, pos, result)
+            Dim consumed = ConsumeSyllableAt(input, pos, result, mode)
             If consumed = 0 Then Return (result.ToString(), input.Substring(pos))
             pos += consumed
         End While
@@ -81,29 +101,94 @@ Public Module KanaRomaji
         Return sb.ToString()
     End Function
 
-    Private Function ConsumeSyllableAt(input As String, pos As Integer, result As StringBuilder) As Integer
+    Private Function ConsumeSyllableAt(input As String, pos As Integer, result As StringBuilder,
+                                      mode As RomajiMode) As Integer
         Dim maxLen = Math.Min(4, input.Length - pos)
         For len As Integer = maxLen To 1 Step -1
-            Dim consumed = TryMatchAt(input, pos, len, result)
+            Dim consumed = TryMatchAt(input, pos, len, result, mode)
             If consumed > 0 Then Return consumed
         Next
         Return 0
     End Function
 
-    Private Function TryMatchAt(input As String, pos As Integer, len As Integer, result As StringBuilder) As Integer
-        Const SokuonConsonants = "kstcpgbdz"
+    Private Function TryMatchAt(input As String, pos As Integer, len As Integer,
+                                result As StringBuilder, mode As RomajiMode) As Integer
         Dim slice = input.Substring(pos, len)
-        If len = 1 AndAlso pos + 1 < input.Length AndAlso SokuonConsonants.Contains(slice) AndAlso
-           SokuonConsonants.Contains(input.Substring(pos + 1, 1)) Then
-            result.Append("っ"c)
-            Return 1
-        End If
-        Dim kana As String = Nothing
-        If Syllables.TryGetValue(slice, kana) Then
-            result.Append(kana)
-            Return len
-        End If
+
+        Dim consumed = TryMatchSokuon(input, pos, len, slice, result)
+        If consumed.HasValue Then Return consumed.Value
+
+        consumed = TryMatchN(input, pos, len, slice, result, mode)
+        If consumed.HasValue Then Return consumed.Value
+
+        consumed = TryMatchSyllable(slice, len, result)
+        If consumed.HasValue Then Return consumed.Value
+
         Return 0
+    End Function
+
+    ''' <summary>
+    ''' Tries to match a sokuon (small っ) at the current position.
+    ''' </summary>
+    ''' <remarks>
+    ''' This matches a doubled consonant, e.g. "tt" in kitte -> きって.
+    ''' </remarks>
+    Private Function TryMatchSokuon(input As String, pos As Integer, len As Integer,
+                                   slice As String, result As StringBuilder) As Integer?
+        Const SokuonConsonants = "kstcpgbdz"
+        If len <> 1 OrElse pos + 1 >= input.Length Then Return Nothing
+        If Not SokuonConsonants.Contains(slice) Then Return Nothing
+        If Not SokuonConsonants.Contains(input.Substring(pos + 1, 1)) Then Return Nothing
+        result.Append("っ"c)
+        Return 1
+    End Function
+
+    ''' <summary>
+    ''' Tries n-rule in modified Hepburn.
+    ''' <para>
+    '''  Longer matches (na, nya, ...) are tried first by the caller, so at len=1 "n"
+    ''' only fires when no な行 digraph (n-hiragana) follows.
+    ''' </para>
+    ''' </summary>
+    ''' <remarks>
+    ''' The Syllables table maps "n" -> ん as the default. The following cases intercept before the table lookup:
+    ''' - "n'"                  -> forced ん (modified Hepburn, e.g. hon'ya = ほんや)
+    ''' - IME "nn"              -> one ん consuming both n's
+    ''' - IME trailing "n"/"ny" -> pending (な行 may follow)
+    ''' Standard mode needs no "n" interception: each "n" falls through to the table as ん
+    ''' (unn -> うんん, shinnen -> しんねん, nma -> んま).
+    ''' </remarks>
+    ''' <param name="input">The input romaji string.</param>
+    ''' <param name="pos">The current position in the input string.</param>
+    ''' <param name="len">The length of the slice to match.</param>
+    ''' <param name="slice">The substring of the input to match.</param>
+    ''' <param name="result">The StringBuilder to append the matched kana to.</param>
+    ''' <param name="mode">The romaji mode (Standard or IME).</param>
+    ''' <returns>The number of consumed characters, 0 for pending, or Nothing to fall through to the table.</returns>
+    Private Function TryMatchN(input As String, pos As Integer, len As Integer,
+                              slice As String, result As StringBuilder, mode As RomajiMode) As Integer?
+        If len = 2 AndAlso slice = "n'" Then
+            result.Append("ん"c)
+            Return 2
+        End If
+        If len <> 1 OrElse slice <> "n" OrElse mode <> RomajiMode.Ime Then Return Nothing
+
+        Dim nextIdx = pos + 1
+        If nextIdx < input.Length AndAlso input.Substring(nextIdx, 1) = "n" Then
+            result.Append("ん"c)
+            Return 2
+        End If
+        If nextIdx = input.Length OrElse input.Substring(nextIdx, 1) = "y" Then
+            Return 0 ' IME: trailing n or n before y stays pending (な行 may follow)
+        End If
+        Return Nothing ' no special case: fall through to Syllables table ("n" -> ん)
+    End Function
+
+    Private Function TryMatchSyllable(slice As String, len As Integer, result As StringBuilder) As Integer?
+        Dim kana As String = Nothing
+        If Not Syllables.TryGetValue(slice, kana) Then Return Nothing
+        result.Append(kana)
+        Return len
     End Function
 
     ''' <summary>
