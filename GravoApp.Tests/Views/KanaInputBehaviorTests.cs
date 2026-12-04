@@ -118,6 +118,22 @@ public class KanaInputBehaviorTests
         box.Text.Should().Be("ほ");
     }
 
+    [AvaloniaTest]
+    public void Enabled_BackspaceWithSelection_DeletesSelection()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.A); // か
+        Press(box, Key.T);
+        Press(box, Key.A); // かた
+        box.Text.Should().Be("かた");
+        box.SelectionStart = 0;
+        box.SelectionEnd = 1; // select か
+        Press(box, Key.Back);
+        box.Text.Should().Be("た");
+        box.CaretIndex.Should().Be(0);
+    }
 
     [AvaloniaTest]
     public void Disabled_DoesNotConvert()

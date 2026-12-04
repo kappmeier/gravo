@@ -60,28 +60,78 @@ public static class KanaInputBehavior
         }
 
         // Resync if the box text changed outside our handler
+        ResyncIfTextChanged(box, processor);
+
+        if (TryHandleKey(box, processor, e) is not { } result)
+        {
+            return;
+        }
+
+        ApplyResult(box, e, result.Text, result.Caret);
+    }
+
+    private static void ResyncIfTextChanged(TextBox box, KanaInputProcessor processor)
+    {
         var lastText = box.GetValue(LastTextProperty) ?? "";
         var currentText = box.Text ?? "";
         if (currentText != lastText)
         {
             processor.SetText(currentText);
         }
+    }
 
-        string newText;
+    private static (string Text, int Caret)? TryHandleKey(TextBox box, KanaInputProcessor processor, KeyEventArgs e)
+    {
         if (e.Key == Key.Back)
         {
-            newText = processor.Backspace();
+            return HandleBackspace(box, processor);
         }
-        else
+        return TryAppendChar(box, processor, e.Key);
+    }
+
+    private static (string Text, int Caret) HandleBackspace(TextBox box, KanaInputProcessor processor)
+    {
+        var selStart = box.SelectionStart;
+        var selEnd = box.SelectionEnd;
+        if (selStart != selEnd)
         {
-            var ch = KeyToChar(e.Key);
-            if (ch is null) return;
-            newText = processor.AppendText(ch);
+            var result = processor.DeleteRange(selStart, selEnd);
+            return (result.Text, result.Caret);
         }
 
+        // No selection: delete the character before the caret
+        var caret = box.CaretIndex;
+        var bs = processor.BackspaceAt(caret);
+        return (bs.Text, bs.Caret);
+    }
+
+    private static (string Text, int Caret)? TryAppendChar(TextBox box, KanaInputProcessor processor, Key key)
+    {
+        var ch = KeyToChar(key);
+        if (ch is null)
+        {
+            return null;
+        }
+
+        var selStart = box.SelectionStart;
+        var selEnd = box.SelectionEnd;
+        if (selStart != selEnd)
+        {
+            processor.DeleteRange(selStart, selEnd);
+        }
+
+        var newText = processor.AppendText(ch);
+        return (newText, newText.Length);
+    }
+
+    private static void ApplyResult(TextBox box, KeyEventArgs e, string newText, int caret)
+    {
         box.Text = newText;
         box.SetValue(LastTextProperty, newText);
-        box.CaretIndex = newText.Length;
+        // Collapse the selection explicitly so the TextBox default does not re-apply it
+        box.SelectionStart = caret;
+        box.SelectionEnd = caret;
+        box.CaretIndex = caret;
         e.Handled = true;
     }
 

@@ -17,12 +17,50 @@ Public Class KanaInputProcessor
 
     ''' <summary>Removes the last character. Pending romaji is removed first, then a committed kana.</summary>
     Public Function Backspace() As String
-        If _pending.Length > 0 Then
-            _pending = _pending.Substring(0, _pending.Length - 1)
-        ElseIf _committed.Length > 0 Then
-            _committed = _committed.Substring(0, _committed.Length - 1)
+        Return BackspaceAt(_committed.Length + _pending.Length).Text
+    End Function
+
+    ''' <summary>
+    ''' Removes the character before <paramref name="caret"/> in the display text. The pending romaji
+    ''' buffer always sits at the end, so a caret inside it deletes from pending, a caret inside the
+    ''' committed kana deletes from committed. Returns the new display text and sets the new caret.
+    ''' </summary>
+    Public Function BackspaceAt(caret As Integer) As (Text As String, Caret As Integer)
+        If caret <= 0 Then Return (_committed & _pending, 0)
+        Dim combined = _committed & _pending
+        If caret > combined.Length Then caret = combined.Length
+        If caret > _committed.Length Then
+            ' caret is inside the pending romaji buffer
+            Dim idx = caret - _committed.Length - 1
+            _pending = _pending.Substring(0, idx) & _pending.Substring(idx + 1)
+        Else
+            ' caret is inside the committed kana
+            Dim idx = caret - 1
+            _committed = _committed.Substring(0, idx) & _committed.Substring(idx + 1)
         End If
-        Return _committed & _pending
+        Return (_committed & _pending, caret - 1)
+    End Function
+
+    ''' <summary>Removes the selected range [start, end) and returns the new text with the caret at start.</summary>
+    Public Function DeleteRange(start As Integer, [end] As Integer) As (Text As String, Caret As Integer)
+        Dim combined = _committed & _pending
+        If start < 0 Then start = 0
+        If [end] > combined.Length Then [end] = combined.Length
+        If start >= [end] Then Return (combined, start)
+        Dim remaining = combined.Substring(0, start) & combined.Substring([end])
+        ' Re-split: leading kana stays committed, trailing ASCII romaji becomes the pending buffer
+        Dim split = 0
+        While split < remaining.Length AndAlso IsKana(remaining(split))
+            split += 1
+        End While
+        _committed = remaining.Substring(0, split)
+        _pending = remaining.Substring(split)
+        Return (_committed & _pending, start)
+    End Function
+
+    Private Shared Function IsKana(c As Char) As Boolean
+        Dim code = AscW(c)
+        Return (code >= &H3040 AndAlso code <= &H309F) OrElse (code >= &H30A0 AndAlso code <= &H30FF)
     End Function
 
     ''' <summary>Sets the text directly (paste/IME). Passes through unchanged.</summary>
