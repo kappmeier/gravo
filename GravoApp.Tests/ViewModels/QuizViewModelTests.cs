@@ -255,6 +255,15 @@ public class QuizViewModelTests
     }
 
     [Test]
+    public async Task ExpectsJapaneseAnswer_JapaneseCapitalized_IsTrue()
+    {
+        var japanese = _voc.AddWord("食べる", "Japanese", "食べる", "essen", WordType.Verb, reading: "たべる");
+        var fixture = Create(QueryLanguage.OriginalLanguage, japanese);
+        await fixture.StartAsync();
+        fixture.ExpectsJapaneseAnswer.Should().BeTrue();
+    }
+
+    [Test]
     public async Task ExpectsJapaneseAnswer_NonJapanese_IsFalse()
     {
         var fixture = Create(QueryLanguage.OriginalLanguage, _house);

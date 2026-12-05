@@ -52,7 +52,7 @@ public partial class WordInputWindow : Window
     {
         if (_viewModel is not null)
         {
-            KanaInputBehavior.SetEnabled(ReadingBox, _viewModel.Language == Languages.Japanese);
+            KanaInputBehavior.SetEnabled(ReadingBox, Languages.IsJapanese(_viewModel.Language));
         }
     }
 

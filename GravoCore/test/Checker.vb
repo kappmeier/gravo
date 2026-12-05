@@ -63,7 +63,7 @@ Public Class Checker
     ''' </summary>
     ''' <returns>True if the language requires reading, otherwise false.</returns>
     Private Function LanguageRequiresReading() As Boolean
-        Return Language = Languages.Japanese
+        Return Languages.IsJapanese(Language)
     End Function
 
     ''' <summary>

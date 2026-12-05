@@ -48,7 +48,7 @@ public partial class WordEditorView : UserControl
     {
         if (_viewModel is not null)
         {
-            KanaInputBehavior.SetEnabled(ReadingBox, _viewModel.Editor.Language == Languages.Japanese);
+            KanaInputBehavior.SetEnabled(ReadingBox, Languages.IsJapanese(_viewModel.Editor.Language));
         }
     }
 

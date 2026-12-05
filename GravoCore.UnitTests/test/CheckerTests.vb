@@ -5,20 +5,33 @@ Imports NUnit.Framework
 
 <TestFixture>
 Public Class CheckerTests
-    Private ReadOnly current As WordEntry = New WordEntry("word1", "pre", "post", WordType.Verb, "meaning1", "info1", False)
-    Private ReadOnly mainEntry As MainEntry = New MainEntry("word1", "lang", "mainLang")
     Private dictionaryDaoMock As Mock(Of IDictionaryDao)
 
-    Private ReadOnly japaneseCurrent As WordEntry = New WordEntry("食べる", "", "", WordType.Verb, "essen", "", False, "たべる")
+    ' A pair of word and its corresponding main entry for the test cases
+    Private ReadOnly current As WordEntry =
+        New WordEntry("word1", "pre", "post", WordType.Verb, "meaning1", "info1", False)
+    Private ReadOnly mainEntry As MainEntry = New MainEntry("word1", "lang", "mainLang")
+
+    ' A pair of Japanese word and its corresponding main entry for the test cases
+    Private ReadOnly japaneseCurrent As WordEntry =
+        New WordEntry("食べる", "", "", WordType.Verb, "essen", "", False, "たべる")
     Private ReadOnly japaneseMainEntry As MainEntry = New MainEntry("食べる", "japanese", "german")
-    Private ReadOnly japaneseKatakanaCurrent As WordEntry = New WordEntry("ケーキ", "", "", WordType.Substantive, "Kuchen", "", False, "")
-    Private ReadOnly nonJapaneseWithReading As WordEntry = New WordEntry("word", "", "", WordType.Verb, "meaning", "", False, "reading")
-    Private ReadOnly nonJapaneseMainEntry As MainEntry = New MainEntry("word", "lang", "mainLang")
 
     <SetUp>
     Public Sub Setup()
         dictionaryDaoMock = New Mock(Of IDictionaryDao)(MockBehavior.Strict)
     End Sub
+
+    Private Function CreateChecker(mainEntry As MainEntry, word As WordEntry,
+                                   queryLanguage As QueryLanguage) as Checker
+        dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(word)).Returns(mainEntry)
+        dictionaryDaoMock.Setup(Function(x) x.
+            GetWordsWithMeaning(word.Meaning, mainEntry.Language, mainEntry.MainLanguage)).
+            Returns(New List(Of WordEntry) From {word})
+        dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(mainEntry)).
+            Returns(New List(Of WordEntry) From {word})
+        Return New Checker(dictionaryDaoMock.Object, queryLanguage, word)
+    End Function
 
     Private Function CreateFixture(queryLanguage As QueryLanguage) As Checker
         dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(current)).Returns(mainEntry)
@@ -26,15 +39,18 @@ Public Class CheckerTests
     End Function
 
     Private Sub SetUpSynonymWord(wordMeaning as String)
+        Dim synonymWord As WordEntry = New WordEntry(wordMeaning, "", "", WordType.Verb, "meaning1", "", False)
         dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(current)).Returns(mainEntry)
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(current.Meaning, mainEntry.Language, mainEntry.MainLanguage)).
-            Returns(New List(Of WordEntry) From {New WordEntry(wordMeaning, "", "", WordType.Verb, "meaning1", "", False)})
+        dictionaryDaoMock.Setup(Function(x) x.
+            GetWordsWithMeaning(current.Meaning, mainEntry.Language, mainEntry.MainLanguage)).
+            Returns(New List(Of WordEntry) From {synonymWord})
     End Sub
 
     Private Sub SetUpSynonymMeaning(subWordMeaning as String)
+        Dim synonymMeaning As WordEntry = New WordEntry("word2", "", "", WordType.Verb, subWordMeaning, "", False)
         dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(current)).Returns(mainEntry)
         dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(mainEntry)).
-            Returns(New List(Of WordEntry) From {New WordEntry("word2", "", "", WordType.Verb, subWordMeaning, "", False)})
+            Returns(New List(Of WordEntry) From {synonymMeaning})
     End Sub
 
     <Test>
@@ -189,33 +205,7 @@ Public Class CheckerTests
     End Sub
 
     Private Function CreateJapaneseFixture(queryLanguage As QueryLanguage) As Checker
-        dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(japaneseCurrent)).Returns(japaneseMainEntry)
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(japaneseCurrent.Meaning,
-            japaneseMainEntry.Language, japaneseMainEntry.MainLanguage)).
-            Returns(New List(Of WordEntry) From {japaneseCurrent})
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(japaneseMainEntry)).
-            Returns(New List(Of WordEntry) From {japaneseCurrent})
-        Return New Checker(dictionaryDaoMock.Object, queryLanguage, japaneseCurrent)
-    End Function
-
-    Private Function CreateKatakanaFixture(queryLanguage As QueryLanguage) As Checker
-        dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(japaneseKatakanaCurrent)).Returns(japaneseMainEntry)
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(japaneseKatakanaCurrent.Meaning,
-            japaneseMainEntry.Language, japaneseMainEntry.MainLanguage)).
-            Returns(New List(Of WordEntry) From {japaneseKatakanaCurrent})
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(japaneseMainEntry)).
-            Returns(New List(Of WordEntry) From {japaneseKatakanaCurrent})
-        Return New Checker(dictionaryDaoMock.Object, queryLanguage, japaneseKatakanaCurrent)
-    End Function
-
-    Private Function CreateNonJapaneseWithReadingFixture(queryLanguage As QueryLanguage) As Checker
-        dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(nonJapaneseWithReading)).Returns(nonJapaneseMainEntry)
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(nonJapaneseWithReading.Meaning,
-            nonJapaneseMainEntry.Language, nonJapaneseMainEntry.MainLanguage)).
-            Returns(New List(Of WordEntry) From {nonJapaneseWithReading})
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(nonJapaneseMainEntry)).
-            Returns(New List(Of WordEntry) From {nonJapaneseWithReading})
-        Return New Checker(dictionaryDaoMock.Object, queryLanguage, nonJapaneseWithReading)
+        return CreateChecker(japaneseMainEntry, japaneseCurrent, queryLanguage)
     End Function
 
     <Test>
@@ -235,7 +225,11 @@ Public Class CheckerTests
 
     <Test>
     Public Sub EvaluateJapanese_KatakanaAnyAllowedRomaji_Succeeds()
-        Dim checker As Checker = CreateKatakanaFixture(QueryLanguage.OriginalLanguage)
+        Dim japaneseKatakanaCurrent As WordEntry = New WordEntry(
+            "ケーキ", "", "", WordType.Substantive, "Kuchen", "", False, "")
+
+        Dim checker As Checker = CreateChecker(japaneseMainEntry, japaneseKatakanaCurrent,
+            QueryLanguage.OriginalLanguage)
 
         ' Romaji, any case
         checker.Evaluate("keeki").Should().Be(TestResult.NoError)
@@ -283,8 +277,21 @@ Public Class CheckerTests
     End Sub
 
     <Test>
+    Public Sub EvaluateJapanese_CapitalizedLanguage_ReadingAccepted()
+        Dim capitalLanguageMainEntry As MainEntry = New MainEntry("食べる", "Japanese", "german")
+        Dim checker as Checker = CreateChecker(capitalLanguageMainEntry, japaneseCurrent,
+            QueryLanguage.OriginalLanguage)
+
+        checker.Evaluate("taberu").Should().Be(TestResult.NoError)
+    End Sub
+
+    <Test>
     Public Sub EvaluateNonJapaneseWithReading_Active_StillChecksWordOnly()
-        Dim checker As Checker = CreateNonJapaneseWithReadingFixture(QueryLanguage.OriginalLanguage)
+        Dim nonJapaneseWithReading As WordEntry = New WordEntry(
+            "word", "", "", WordType.Verb, "meaning", "", False, "reading")
+
+        Dim checker As Checker = CreateChecker(mainEntry, nonJapaneseWithReading, QueryLanguage.OriginalLanguage)
+
 
         checker.Evaluate("word").Should().Be(TestResult.NoError)
         checker.Evaluate("reading").Should().Be(TestResult.Wrong)

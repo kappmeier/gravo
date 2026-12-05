@@ -126,7 +126,7 @@ public sealed partial class QuizViewModel : ViewModelBase
     {
         Question = _checker!.Question;
         Info = _checker.Info;
-        ExpectsJapaneseAnswer = _checker.Language == Languages.Japanese
+        ExpectsJapaneseAnswer = Languages.IsJapanese(_checker.Language)
             && _controller.Direction == QueryLanguage.OriginalLanguage;
         ShowFeedback(() => "");
         Input = "";
