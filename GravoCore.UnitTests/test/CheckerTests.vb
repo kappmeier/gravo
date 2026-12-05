@@ -190,7 +190,8 @@ Public Class CheckerTests
 
     Private Function CreateJapaneseFixture(queryLanguage As QueryLanguage) As Checker
         dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(japaneseCurrent)).Returns(japaneseMainEntry)
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(japaneseCurrent.Meaning, japaneseMainEntry.Language, japaneseMainEntry.MainLanguage)).
+        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(japaneseCurrent.Meaning,
+            japaneseMainEntry.Language, japaneseMainEntry.MainLanguage)).
             Returns(New List(Of WordEntry) From {japaneseCurrent})
         dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(japaneseMainEntry)).
             Returns(New List(Of WordEntry) From {japaneseCurrent})
@@ -199,7 +200,8 @@ Public Class CheckerTests
 
     Private Function CreateKatakanaFixture(queryLanguage As QueryLanguage) As Checker
         dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(japaneseKatakanaCurrent)).Returns(japaneseMainEntry)
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(japaneseKatakanaCurrent.Meaning, japaneseMainEntry.Language, japaneseMainEntry.MainLanguage)).
+        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(japaneseKatakanaCurrent.Meaning,
+            japaneseMainEntry.Language, japaneseMainEntry.MainLanguage)).
             Returns(New List(Of WordEntry) From {japaneseKatakanaCurrent})
         dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(japaneseMainEntry)).
             Returns(New List(Of WordEntry) From {japaneseKatakanaCurrent})
@@ -208,7 +210,8 @@ Public Class CheckerTests
 
     Private Function CreateNonJapaneseWithReadingFixture(queryLanguage As QueryLanguage) As Checker
         dictionaryDaoMock.Setup(Function(x) x.GetMainEntry(nonJapaneseWithReading)).Returns(nonJapaneseMainEntry)
-        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(nonJapaneseWithReading.Meaning, nonJapaneseMainEntry.Language, nonJapaneseMainEntry.MainLanguage)).
+        dictionaryDaoMock.Setup(Function(x) x.GetWordsWithMeaning(nonJapaneseWithReading.Meaning,
+            nonJapaneseMainEntry.Language, nonJapaneseMainEntry.MainLanguage)).
             Returns(New List(Of WordEntry) From {nonJapaneseWithReading})
         dictionaryDaoMock.Setup(Function(x) x.GetWordsAndSubWords(nonJapaneseMainEntry)).
             Returns(New List(Of WordEntry) From {nonJapaneseWithReading})
@@ -216,7 +219,7 @@ Public Class CheckerTests
     End Function
 
     <Test>
-    Public Sub Evaluate_JapaneseActive_AnyAllowedInput_Succeeds()
+    Public Sub EvaluateJapanese_AnyAllowedRomaji_Succeeds()
         Dim checker As Checker = CreateJapaneseFixture(QueryLanguage.OriginalLanguage)
 
         ' Romaji, any case
@@ -231,7 +234,7 @@ Public Class CheckerTests
     End Sub
 
     <Test>
-    Public Sub Evaluate_JapaneseKatakanaActive_AnyAllowedInput_Succeeds()
+    Public Sub EvaluateJapanese_KatakanaAnyAllowedRomaji_Succeeds()
         Dim checker As Checker = CreateKatakanaFixture(QueryLanguage.OriginalLanguage)
 
         ' Romaji, any case
@@ -262,7 +265,7 @@ Public Class CheckerTests
     End Sub
 
     <Test>
-    Public Sub Evaluate_JapanesePassive_QuestionAndAnswer()
+    Public Sub EvaluateJapanese_Passive_QuestionAndAnswer()
         Dim checker As Checker = CreateJapaneseFixture(QueryLanguage.TargetLanguage)
 
         checker.Question.Should().Be("食べる")
@@ -271,7 +274,7 @@ Public Class CheckerTests
     End Sub
 
     <Test>
-    Public Sub Evaluate_JapaneseActive_QuestionAndAnswer()
+    Public Sub EvaluateJapanese_Active_QuestionAndAnswer()
         Dim checker As Checker = CreateJapaneseFixture(QueryLanguage.OriginalLanguage)
 
         checker.Question.Should().Be("essen")
@@ -280,7 +283,7 @@ Public Class CheckerTests
     End Sub
 
     <Test>
-    Public Sub Evaluate_NonJapaneseWithReading_Active_StillChecksWordOnly()
+    Public Sub EvaluateNonJapaneseWithReading_Active_StillChecksWordOnly()
         Dim checker As Checker = CreateNonJapaneseWithReadingFixture(QueryLanguage.OriginalLanguage)
 
         checker.Evaluate("word").Should().Be(TestResult.NoError)
