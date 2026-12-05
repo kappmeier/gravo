@@ -38,10 +38,6 @@ Public Module KanaRomaji
 
     Private ReadOnly KanaToRomajiMap As New Dictionary(Of String, String)(StringComparer.Ordinal)
 
-    Private ReadOnly SmallKana As New HashSet(Of String)(StringComparer.Ordinal) From {
-        "ゃ", "ゅ", "ょ", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ", "ゎ", "っ"
-    }
-
     Private ReadOnly LongVowelMap As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
         {"ā", "aa"}, {"ī", "ii"}, {"ū", "uu"}, {"ē", "ee"}, {"ō", "oo"}
     }
@@ -276,51 +272,32 @@ Public Module KanaRomaji
         Return sb.ToString()
     End Function
 
+    ''' <summary>
+    ''' Converts a two-char digraph (e.g. きゃ) to romaji by deriving it from the first char's syllable:
+    ''' a kana whose romaji ends in "i" plus a small ゃ/ゅ/ょ becomes "y" plus the small kana's vowel.
+    ''' </summary>
     Private Function KanaPairToRomaji(pair As String) As String
         If pair.Length <> 2 Then Return Nothing
-        Dim first = pair.Substring(0, 1)
         Dim second = pair.Substring(1, 1)
-        If Not SmallKana.Contains(second) Then Return Nothing
-        Dim firstRomaji As String = Nothing
-        If Not KanaToRomajiMap.TryGetValue(first, firstRomaji) Then Return Nothing
-
-        Dim key = first & second
-        Select Case key
-            Case "きゃ" : Return "kya"
-            Case "きゅ" : Return "kyu"
-            Case "きょ" : Return "kyo"
-            Case "しゃ" : Return "sha"
-            Case "しゅ" : Return "shu"
-            Case "しょ" : Return "sho"
-            Case "ちゃ" : Return "cha"
-            Case "ちゅ" : Return "chu"
-            Case "ちょ" : Return "cho"
-            Case "にゃ" : Return "nya"
-            Case "にゅ" : Return "nyu"
-            Case "にょ" : Return "nyo"
-            Case "ひゃ" : Return "hya"
-            Case "ひゅ" : Return "hyu"
-            Case "ひょ" : Return "hyo"
-            Case "みゃ" : Return "mya"
-            Case "みゅ" : Return "myu"
-            Case "みょ" : Return "myo"
-            Case "りゃ" : Return "rya"
-            Case "りゅ" : Return "ryu"
-            Case "りょ" : Return "ryo"
-            Case "ぎゃ" : Return "gya"
-            Case "ぎゅ" : Return "gyu"
-            Case "ぎょ" : Return "gyo"
-            Case "じゃ" : Return "ja"
-            Case "じゅ" : Return "ju"
-            Case "じょ" : Return "jo"
-            Case "びゃ" : Return "bya"
-            Case "びゅ" : Return "byu"
-            Case "びょ" : Return "byo"
-            Case "ぴゃ" : Return "pya"
-            Case "ぴゅ" : Return "pyu"
-            Case "ぴょ" : Return "pyo"
+        Dim smallVowel As String = Nothing
+        Select Case second
+            Case "ゃ" : smallVowel = "a"
+            Case "ゅ" : smallVowel = "u"
+            Case "ょ" : smallVowel = "o"
             Case Else : Return Nothing
         End Select
+
+        Dim firstRomaji As String = Nothing
+        If Not KanaToRomajiMap.TryGetValue(pair.Substring(0, 1), firstRomaji) Then Return Nothing
+
+        ' Hepburn exceptions: the ち/し/じ families drop the "i" without "y" (ちゃ = cha, しゅ = shu, じょ = jo)
+        Select Case firstRomaji
+            Case "chi" : Return "ch" & smallVowel
+            Case "shi" : Return "sh" & smallVowel
+            Case "ji" : Return "j" & smallVowel
+        End Select
+        If Not firstRomaji.EndsWith("i", StringComparison.Ordinal) Then Return Nothing
+        Return firstRomaji.Substring(0, firstRomaji.Length - 1) & "y" & smallVowel
     End Function
 
     Private Function ExtractVowel(romaji As String) As String

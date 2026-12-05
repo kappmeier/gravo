@@ -174,6 +174,21 @@ Public Class KanaRomajiTests
         result.Remaining.Should().Be("")
     End Sub
 
+    <TestCase("きゃ", "kya")>
+    <TestCase("しゅ", "shu")>
+    <TestCase("ちゃ", "cha")>
+    <TestCase("じょ", "jo")>
+    <TestCase("ぴゅ", "pyu")>
+    Public Sub KanaToRomaji_Digraph_ReturnsCorrect(kana As String, expected As String)
+        KanaRomaji.KanaToRomaji(kana).Should().Be(expected)
+    End Sub
+
+    <Test>
+    Public Sub KanaToRomaji_NonDigraphSmallKana_PassesThrough()
+        KanaRomaji.KanaToRomaji("つゃ").Should().Be("tsuゃ")
+        KanaRomaji.KanaToRomaji("かぁ").Should().Be("kaぁ")
+    End Sub
+
     <Test>
     Public Sub KanaToRomaji_KatakanaLongVowel_ReturnsCorrect()
         KanaRomaji.KanaToRomaji("ケーキ").Should().Be("keeki")
