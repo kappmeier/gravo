@@ -232,10 +232,27 @@ public class MainViewModelTests
     {
         var callCount = 0;
         _management.Setup(m => m.IsSchemaVersionUpToDate()).Returns(() => callCount++ == 0 ? false : true);
+        _management.Setup(m => m.GetCurrentSchemaVersion()).Returns(ManagementDao.DB_VERSION_2_0);
+        _management.Setup(m => m.IsSchemaUpdateComplex(It.IsAny<Gravo.Properties.DbSchemaVersion>())).Returns(false);
         _management.Setup(m => m.UpdateDatabaseSchemaVersion());
         await Create().CheckDatabaseVersionAsync();
         _management.Verify(m => m.UpdateDatabaseSchemaVersion(), Times.Once);
         _dialogs.Verify(d => d.ShowMessageAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task CheckDatabaseVersion_OutdatedComplex_ShowsHintAndMigrates()
+    {
+        var callCount = 0;
+        _management.Setup(m => m.IsSchemaVersionUpToDate()).Returns(() => callCount++ == 0 ? false : true);
+        _management.Setup(m => m.GetCurrentSchemaVersion()).Returns(ManagementDao.DB_VERSION_1_6);
+        _management.Setup(m => m.IsSchemaUpdateComplex(ManagementDao.DB_VERSION_1_6)).Returns(true);
+        _management.Setup(m => m.UpdateDatabaseSchemaVersion());
+        await Create().CheckDatabaseVersionAsync();
+        _dialogs.Verify(
+            d => d.ShowMessageAsync("T" + localization.HINT, "T" + localization.MANAGEMENT_UPDATE_MAY_TAKE_TIME),
+            Times.Once);
+        _management.Verify(m => m.UpdateDatabaseSchemaVersion(), Times.Once);
     }
 
     [Test]
