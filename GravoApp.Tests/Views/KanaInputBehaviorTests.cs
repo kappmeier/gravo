@@ -44,6 +44,22 @@ public class KanaInputBehaviorTests
     }
 
     [AvaloniaTest]
+    public void Enabled_TypingWithCaretMidText_InsertsAtCaret()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.A); // か
+        Press(box, Key.T);
+        Press(box, Key.A); // かた
+        box.CaretIndex = 1;
+        Press(box, Key.K);
+        Press(box, Key.A); // inserts か at the caret: かかた
+        box.Text.Should().Be("かかた");
+        box.CaretIndex.Should().Be(2);
+    }
+
+    [AvaloniaTest]
     public void Enabled_NonLetterKey_PassesThrough()
     {
         var box = new TextBox();
@@ -136,16 +152,6 @@ public class KanaInputBehaviorTests
     }
 
     [AvaloniaTest]
-    public void Disabled_DoesNotConvert()
-    {
-        var box = new TextBox();
-        KanaInputBehavior.SetEnabled(box, false);
-        Press(box, Key.K);
-        Press(box, Key.A);
-        box.Text.Should().BeNullOrEmpty();
-    }
-
-    [AvaloniaTest]
     public void Enabled_CtrlX_DoesNotInsertX()
     {
         var box = new TextBox();
@@ -160,5 +166,15 @@ public class KanaInputBehaviorTests
             Route = Avalonia.Interactivity.RoutingStrategies.Tunnel
         });
         box.Text.Should().Be("か");
+    }
+
+    [AvaloniaTest]
+    public void Disabled_DoesNotConvert()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, false);
+        Press(box, Key.K);
+        Press(box, Key.A);
+        box.Text.Should().BeNullOrEmpty();
     }
 }

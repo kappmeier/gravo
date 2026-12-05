@@ -120,8 +120,7 @@ public static class KanaInputBehavior
             processor.DeleteRange(selStart, selEnd);
         }
 
-        var newText = processor.AppendText(ch);
-        return (newText, newText.Length);
+        return processor.InsertTextAt(selStart, ch);
     }
 
     private static void ApplyResult(TextBox box, KeyEventArgs e, string newText, int caret)

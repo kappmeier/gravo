@@ -15,6 +15,30 @@ Public Class KanaInputProcessor
         Return _committed & _pending
     End Function
 
+    ''' <summary>
+    ''' Inserts input at <paramref name="caret"/> in the display text and returns the new text with the caret
+    ''' after the inserted input. Leading kana stays committed, the romaji tail is converted in IME mode.
+    ''' </summary>
+    Public Function InsertTextAt(caret As Integer, input As String) As (Text As String, Caret As Integer)
+        Dim combined = _committed & _pending
+        If caret < 0 Then caret = 0
+        If caret > combined.Length Then caret = combined.Length
+        Dim inserted = combined.Substring(0, caret) & input & combined.Substring(caret)
+        Dim split = 0
+        While split < inserted.Length AndAlso IsKana(inserted(split))
+            split += 1
+        End While
+        Dim pendingBefore = inserted.Substring(split)
+        Dim result = KanaRomaji.RomajiToKana(pendingBefore, KanaRomaji.RomajiMode.Ime)
+        _committed = inserted.Substring(0, split) & result.Kana
+        _pending = result.Remaining
+        ' The caret lands after the inserted input: converted kana plus the unconsumed pending and input chars
+        Dim pendingBeforeCaret = caret - split
+        Dim consumedTotal = pendingBefore.Length - result.Remaining.Length
+        Dim newCaret = split + result.Kana.Length + (pendingBeforeCaret - consumedTotal) + input.Length
+        Return (_committed & _pending, newCaret)
+    End Function
+
     ''' <summary>Removes the last character. Pending romaji is removed first, then a committed kana.</summary>
     Public Function Backspace() As String
         Return BackspaceAt(_committed.Length + _pending.Length).Text

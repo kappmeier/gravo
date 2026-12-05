@@ -156,4 +156,17 @@ Public Class KanaInputProcessorTests
         p.SetText("taberu").Should().Be("taberu")
     End Sub
 
+    <TestCase("たべる", 1, "ka", "たかべる", 2)>
+    <TestCase("たべる", 0, "ka", "かたべる", 1)>
+    <TestCase("か", 1, "x", "かx", 2)>
+    Public Sub InsertTextAt_InsertsAtCaret_ConvertsPossible(initialText as String, insertLocation as Integer,
+                                                            insertText as String, expectedResult as String,
+                                                            expectedCaret as Integer)
+        Dim p = New KanaInputProcessor()
+        p.SetText(initialText)
+        Dim result = p.InsertTextAt(insertLocation, insertText)
+        result.Text.Should().Be(expectedResult)
+        result.Caret.Should().Be(expectedCaret)
+    End Sub
+
 End Class
