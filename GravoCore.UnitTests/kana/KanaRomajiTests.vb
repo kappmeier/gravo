@@ -218,4 +218,10 @@ Public Class KanaRomajiTests
     Public Sub CanonicalForm_NonKanaNonRomaji_PassedThroughLowercased()
         KanaRomaji.CanonicalForm("123").Should().Be("123")
     End Sub
+
+    <TestCase("uso!", "uso", "!")>
+    <TestCase("nani?garbage", "nani", "?garbage")>
+    Public Sub CanonicalForm_PartialRomaji_KeepsRemainder(romaji As String, expected As String, trailing As String)
+        KanaRomaji.CanonicalForm(romaji).Should().Be(expected & trailing)
+    End Sub
 End Class

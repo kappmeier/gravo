@@ -237,6 +237,9 @@ Public Module KanaRomaji
     ''' <summary>
     ''' Returns a canonical lowercase form. Converts kana to romaji and round-trips romaji through kana so all variants
     ''' compare equal.
+    ''' <remarks>
+    ''' Unconvertible remainder at the end is kept. Thus partial input never compares equal to a shorter target.
+    ''' </remarks>
     ''' </summary>
     Public Function CanonicalForm(text As String) As String
         If String.IsNullOrEmpty(text) Then Return ""
@@ -244,10 +247,7 @@ Public Module KanaRomaji
             Return KanaToRomaji(text).ToLowerInvariant()
         End If
         Dim converted = RomajiToKana(text)
-        If converted.Kana = "" AndAlso converted.Remaining <> "" Then
-            Return text.ToLowerInvariant()
-        End If
-        Return KanaToRomaji(converted.Kana).ToLowerInvariant()
+        Return (KanaToRomaji(converted.Kana) & converted.Remaining).ToLowerInvariant()
     End Function
 
     Private Function ContainsKana(text As String) As Boolean

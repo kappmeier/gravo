@@ -216,7 +216,7 @@ Public Class CheckerTests
     End Function
 
     <Test>
-    Public Sub Evaluate_JapaneseActive_AnyInput_ReturnsNoError()
+    Public Sub Evaluate_JapaneseActive_AnyAllowedInput_Succeeds()
         Dim checker As Checker = CreateJapaneseFixture(QueryLanguage.OriginalLanguage)
 
         ' Romaji, any case
@@ -231,7 +231,7 @@ Public Class CheckerTests
     End Sub
 
     <Test>
-    Public Sub Evaluate_JapaneseKatakanaActive_AnyInput_ReturnsNoError()
+    Public Sub Evaluate_JapaneseKatakanaActive_AnyAllowedInput_Succeeds()
         Dim checker As Checker = CreateKatakanaFixture(QueryLanguage.OriginalLanguage)
 
         ' Romaji, any case
@@ -245,11 +245,20 @@ Public Class CheckerTests
         checker.Evaluate("ケーキ").Should().Be(TestResult.NoError)
     End Sub
 
-    <Test>
-    Public Sub Evaluate_JapaneseActive_WrongInput_ReturnsWrong()
+    ''' <summary>
+    ''' Tests that wrong input returns TestResult.Wrong.
+    ''' </summary>
+    ''' <remarks>
+    ''' Illegal romaji inputs tested:
+    ''' - completely wrong input: "nomatch"
+    ''' - prefix correct, but appended garbage: "taberu_more-stuff"
+    ''' </remarks>
+    <TestCase("nomatch")>
+    <TestCase("taberu_more-stuff")>
+    Public Sub EvaluateJapanese_WrongRomajiInput_ReturnsWrong(input As String)
         Dim checker As Checker = CreateJapaneseFixture(QueryLanguage.OriginalLanguage)
 
-        checker.Evaluate("nomatch").Should().Be(TestResult.Wrong)
+        checker.Evaluate(input).Should().Be(TestResult.Wrong)
     End Sub
 
     <Test>
