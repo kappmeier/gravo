@@ -65,17 +65,22 @@ Public Class Properties
             End If
         End Function
 
+        ''' <summary>
+        ''' Determines whether the specified object is equal to the current object.        
+        ''' </summary>
+        ''' <remarks>
+        ''' The version identity is major.minor only, like CompareTo and ToString. Date and description are
+        ''' informational: database rows may carry a different description text than the code constant.
+        ''' </remarks>
         Public Overrides Function Equals(obj As Object) As Boolean
             Dim version = TryCast(obj, DbSchemaVersion)
             Return version IsNot Nothing AndAlso
                    Major = version.Major AndAlso
-                   Minor = version.Minor AndAlso
-                   Introduction = version.Introduction AndAlso
-                   Description = version.Description
+                   Minor = version.Minor
         End Function
 
         Public Overrides Function GetHashCode() As Integer
-            Return (Major, Minor, Introduction, Description).GetHashCode()
+            Return (Major, Minor).GetHashCode()
         End Function
 
         Public Overrides Function ToString() As String

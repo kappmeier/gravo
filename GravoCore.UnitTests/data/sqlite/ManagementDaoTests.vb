@@ -84,7 +84,26 @@ Public Class ManagementDaoTests
     <Test>
     Public Sub ComplexUpdate_Throws_ForUnknownVersions()
         Assert.Throws(Of IllegalVersionException)(
-            Sub() _managementDao.IsSchemaUpdateComplex(New Properties.DbSchemaVersion(1, 0, New Date(), "")))
+            Sub() _managementDao.IsSchemaUpdateComplex(New Properties.DbSchemaVersion(9, 9, New Date(), "")))
+    End Sub
+
+    <Test>
+    Public Sub Initialize_WithEmpty_Initializes()
+        Dim emptyDb As IDataBaseOperation = PropertiesDaoTests.CreateEmptyTestDb()
+
+        Dim fixture = New ManagementDao(emptyDb)
+
+        fixture.Initialize()
+
+        Dim result As Boolean = emptyDb.TableExists("DBVersion")
+        result.Should().BeTrue()
+
+        fixture.GetCurrentSchemaVersion.Should.Be(ManagementDao.DB_VERSION_1_0)
+    End Sub
+
+    <Test>
+    Public Sub Initialize_WithNonEmpty_Fails()
+        Assert.Throws(Of IllegalVersionException)(Sub() _managementDao.Initialize())
     End Sub
 
     <Test>
@@ -150,25 +169,6 @@ Public Class ManagementDaoTests
     End Sub
 
     <Test>
-    Public Sub Initialize_WithEmpty_Initializes()
-        Dim emptyDb As IDataBaseOperation = PropertiesDaoTests.CreateEmptyTestDb()
-
-        Dim fixture = New ManagementDao(emptyDb)
-
-        fixture.Initialize()
-
-        Dim result As Boolean = emptyDb.TableExists("DBVersion")
-        result.Should().BeTrue()
-
-        fixture.GetCurrentSchemaVersion.Should.Be(ManagementDao.DB_VERSION_1_0)
-    End Sub
-
-    <Test>
-    Public Sub Initialize_WithNonEmpty_Fails()
-        Assert.Throws(Of IllegalVersionException)(Sub() _managementDao.Initialize())
-    End Sub
-
-    <Test>
     Public Sub UpdateVersion_Updates_ToLatest()
         Dim testDb As IDataBaseOperation = PropertiesDaoTests.CreateEmptyTestDb()
         Dim fixture = New ManagementDao(testDb)
@@ -210,6 +210,30 @@ Public Class ManagementDaoTests
         Assert.Throws(Of IllegalVersionException)(Sub() fixture.GetNextSchemaVersion())
 
         CloseIllegalDb(illegalDb)
+    End Sub
+
+    ''' <summary>
+    ''' Tests that a version row with a different description text is still recognized: version identity is determined
+    ''' by major.minor version, not the description text.
+    ''' </summary>
+    <Test>
+    Public Sub VersionRowWithDifferentDescription_StillSupported()
+        Dim testDb As IDataBaseOperation = PropertiesDaoTests.CreateEmptyTestDb()
+        Dim fixture = New ManagementDao(testDb)
+        fixture.Initialize()
+        fixture.UpdateDatabaseSchemaVersion()
+
+        testDb.ExecuteNonQuery("
+            UPDATE [DBVersion]
+               SET [Description] = 'Some alternative description for the introduction of Japanese kana readings'
+             WHERE [Version] = '2.00'
+        ", Array.Empty(Of Object)())
+
+        fixture.GetCurrentSchemaVersion.Should().Be(ManagementDao.DB_VERSION_2_0)
+        fixture.IsSchemaVersionUpToDate().Should.BeTrue()
+        fixture.GetNextSchemaVersion.Should().BeNull()
+        fixture.UpdateDatabaseSchemaVersion()
+        testDb.Close()
     End Sub
 
     <Test>
