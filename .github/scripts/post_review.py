@@ -157,6 +157,18 @@ FILE_REF = re.compile(
     r"|`(?P<bt_path>[A-Za-z0-9_.][A-Za-z0-9_.\-/~]*)`"
     r"|(?<![\w:/.])(?P<bare_path>[A-Za-z0-9_.][A-Za-z0-9_.\-/~]*):(?P<bare_line>\d+)"
 )
+"""Matches file references in review text, in three forms:
+
+- `` `path:line` `` backticked with a line: groups ``bt_pl`` (path) and ``bt_line``
+- `` `path` `` backticked path only: group ``bt_path``
+- ``path:line`` bare (no backticks): groups ``bare_path`` and ``bare_line``. Needs
+  the negative lookbehind to keep it from matching after a word char, ':', '/', or '.',
+  e.g. inside URLs like ``https://host:8080``
+
+Group name prefixes: ``bt_`` = backticked, ``bare_`` = not backticked, and ``pl``
+is the path half of a ``path:line`` pair. A path token starts with an alphanumeric,
+'_' or '.', and may then contain '/', '-', and '~' as well.
+"""
 
 
 def file_url(path, line, repository, commit):
@@ -173,7 +185,14 @@ def _looks_like_path(path):
 
 
 def _linkify_match(match, repository, commit):
-    """Turn one path reference match into a markdown link pinned to the head SHA."""
+    """Turn one FILE_REF match into a markdown link to the head SHA.
+
+    Covers all three forms FILE_REF matches: backticked `path:line` (groups
+    bt_pl/bt_line, linked with a #L<line> anchor), backticked `path` (group
+    bt_path, linked without an anchor), and bare `path:line` (groups
+    bare_path/bare_line). A ref that does not look like a repo path (no '/' or
+    '.') is returned unchanged.
+    """
     if match.group("bt_pl") is not None:
         path, line = match.group("bt_pl"), int(match.group("bt_line"))
     elif match.group("bt_path") is not None:
