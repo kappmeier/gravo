@@ -50,6 +50,18 @@ class LinkifyTextTest(unittest.TestCase):
         text = "the `summary` key and `--pr` flag"
         self.assertEqual(post_review.linkify_text(text, REPO, SHA), text)
 
+    def test_backticked_code_identifier_stays_plain(self):
+        text = "see `DbSchemaVersion.Equals` and `version.Minor`"
+        self.assertEqual(post_review.linkify_text(text, REPO, SHA), text)
+
+    def test_backticked_file_name_still_links(self):
+        out = post_review.linkify_text("see `Properties.vb`", REPO, SHA)
+        self.assertEqual(
+            out,
+            "see [Properties.vb]"
+            "(https://github.com/kappmeier/gravo/blob/abc123/Properties.vb)",
+        )
+
     def test_existing_urls_are_not_rewritten(self):
         text = (
             "see https://github.com/kappmeier/gravo/blob/abc123/GravoCore/Deck.vb#L42 "
@@ -115,6 +127,11 @@ class ReviewPromptTest(unittest.TestCase):
         template = run_review.load_prompt_template()
         rendered = template.format(readme="", solution="", layout="", pr_number="27", diff="")
         self.assertIn("80 to 100", rendered)
+
+    def test_template_tells_reviewer_to_quote_the_added_line(self):
+        template = run_review.load_prompt_template()
+        rendered = template.format(readme="", solution="", layout="", pr_number="37", diff="")
+        self.assertIn("quote the exact added", rendered)
 
 
 class PostInlineCommentArgsTest(unittest.TestCase):

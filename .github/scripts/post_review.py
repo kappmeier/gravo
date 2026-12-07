@@ -179,9 +179,19 @@ def file_url(path, line, repository, commit):
     return url
 
 
+PATH_EXTENSIONS = {
+    "vb", "cs", "axaml", "xaml", "yml", "yaml", "md", "json", "py", "sln",
+    "xml", "csproj", "vbproj", "txt", "toml", "config", "s3db", "voc", "png",
+}
+
+
 def _looks_like_path(path):
-    """True when the text plausibly names a repo file, not a word or host."""
-    return "/" in path or "." in path
+    """True when the text plausibly names a repo file, not a code identifier."""
+    if "/" in path:
+        return True
+    if "." not in path:
+        return False
+    return path.rsplit(".", 1)[1].lower() in PATH_EXTENSIONS
 
 
 def _linkify_match(match, repository, commit):
