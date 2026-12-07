@@ -259,7 +259,8 @@ def main():
     inline_findings, off_diff_findings = split_findings(review.findings, diff_lines)
     for finding in inline_findings:
         post_inline_comment(args, repository, finding)
-    summary = linkify_text(build_summary(review.summary, off_diff_findings), repository, args.commit)
+    summary = linkify_text(build_summary(review.summary, off_diff_findings),
+                           repository, args.commit)
     post_summary_comment(args, summary)
     return 0
 
