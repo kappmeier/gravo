@@ -1,5 +1,8 @@
 """Tests for post_review.py (linkify, diff placement) and the review prompt."""
 
+import argparse
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -113,6 +116,19 @@ class ReviewPromptTest(unittest.TestCase):
         template = run_review.load_prompt_template()
         rendered = template.format(readme="", solution="", layout="", pr_number="27", diff="")
         self.assertIn("80 to 100", rendered)
+
+
+class PostInlineCommentArgsTest(unittest.TestCase):
+    def test_line_is_sent_as_raw_field_so_api_gets_an_integer(self):
+        args = argparse.Namespace(pr="34", commit=SHA, dry_run=True)
+        finding = post_review.ReviewFinding("GravoApp/Views/KanaInputBehavior.cs", 32, "fix this")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            post_review.post_inline_comment(args, REPO, finding)
+        printed = buffer.getvalue()
+        self.assertIn("-F line=32", printed)
+        self.assertNotIn("-f line=32", printed)
+        self.assertIn(f"-f commit_id={SHA}", printed)
 
 
 if __name__ == "__main__":

@@ -222,7 +222,8 @@ def post_inline_comment(args, repository, finding):
         ["api", f"repos/{repository}/pulls/{args.pr}/comments",
          "-f", f"commit_id={args.commit}",
          "-f", f"path={finding.path}",
-         "-f", f"line={finding.line}",
+         # line must reach the API as a JSON integer, so send it as a raw field
+         "-F", f"line={finding.line}",
          "-f", "side=RIGHT",
          "-f", f"body={linkify_text(finding.body, repository, args.commit)}"],
         dry_run=args.dry_run,
