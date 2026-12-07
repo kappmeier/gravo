@@ -3,11 +3,7 @@
 import argparse
 import contextlib
 import io
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import post_review
 import run_review
