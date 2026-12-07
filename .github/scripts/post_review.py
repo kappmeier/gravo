@@ -222,7 +222,8 @@ def post_inline_comment(args, repository, finding):
         ["api", f"repos/{repository}/pulls/{args.pr}/comments",
          "-f", f"commit_id={args.commit}",
          "-f", f"path={finding.path}",
-         "-f", f"line={finding.line}",
+         # line must reach the API as a JSON integer, so send it as a raw field
+         "-F", f"line={finding.line}",
          "-f", "side=RIGHT",
          "-f", f"body={linkify_text(finding.body, repository, args.commit)}"],
         dry_run=args.dry_run,
@@ -258,7 +259,8 @@ def main():
     inline_findings, off_diff_findings = split_findings(review.findings, diff_lines)
     for finding in inline_findings:
         post_inline_comment(args, repository, finding)
-    summary = linkify_text(build_summary(review.summary, off_diff_findings), repository, args.commit)
+    summary = linkify_text(build_summary(review.summary, off_diff_findings),
+                           repository, args.commit)
     post_summary_comment(args, summary)
     return 0
 

@@ -1,10 +1,9 @@
 """Tests for post_review.py (linkify, diff placement) and the review prompt."""
 
-import sys
+import argparse
+import contextlib
+import io
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import post_review
 import run_review
@@ -27,7 +26,8 @@ class LinkifyTextTest(unittest.TestCase):
         self.assertEqual(
             out,
             "in [GravoCore/Deck.vb:42]"
-            "(https://github.com/kappmeier/gravo/blob/abc123/GravoCore/Deck.vb#L42) the call is wrong",
+            "(https://github.com/kappmeier/gravo/blob/abc123/GravoCore/Deck.vb#L42)"
+            " the call is wrong",
         )
 
     def test_backticked_path_without_line_links_without_fragment(self):
@@ -74,7 +74,8 @@ class LinkifyTextTest(unittest.TestCase):
         )
 
     def test_empty_repository_leaves_text_unchanged(self):
-        self.assertEqual(post_review.linkify_text("GravoCore/Deck.vb:42", "", SHA), "GravoCore/Deck.vb:42")
+        self.assertEqual(post_review.linkify_text("GravoCore/Deck.vb:42", "", SHA),
+                         "GravoCore/Deck.vb:42")
 
 
 SAMPLE_DIFF = """diff --git a/GravoCore/Deck.vb b/GravoCore/Deck.vb
@@ -103,7 +104,8 @@ class DiffPlacementTest(unittest.TestCase):
             post_review.ReviewFinding("GravoCore/Deck.vb", 1, "on context line"),
             post_review.ReviewFinding("GravoCore/Deck.vb", 99, "off diff"),
         ]
-        inline, off = post_review.split_findings(findings, post_review.parse_diff_lines(SAMPLE_DIFF))
+        inline, off = post_review.split_findings(findings,
+                                                 post_review.parse_diff_lines(SAMPLE_DIFF))
         self.assertEqual([f.line for f in inline], [2, 1])
         self.assertEqual([f.line for f in off], [99])
 
@@ -113,6 +115,22 @@ class ReviewPromptTest(unittest.TestCase):
         template = run_review.load_prompt_template()
         rendered = template.format(readme="", solution="", layout="", pr_number="27", diff="")
         self.assertIn("80 to 100", rendered)
+
+
+class PostInlineCommentArgsTest(unittest.TestCase):
+    """Checks the field flags of the inline-comment gh api call."""
+
+    def test_line_is_sent_as_raw_field_so_api_gets_an_integer(self):
+        """Sends line as a raw -F field so the API receives an integer."""
+        args = argparse.Namespace(pr="34", commit=SHA, dry_run=True)
+        finding = post_review.ReviewFinding("GravoApp/Views/KanaInputBehavior.cs", 32, "fix this")
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            post_review.post_inline_comment(args, REPO, finding)
+        printed = buffer.getvalue()
+        self.assertIn("-F line=32", printed)
+        self.assertNotIn("-f line=32", printed)
+        self.assertIn(f"-f commit_id={SHA}", printed)
 
 
 if __name__ == "__main__":
