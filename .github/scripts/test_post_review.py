@@ -51,15 +51,28 @@ class LinkifyTextTest(unittest.TestCase):
         self.assertEqual(post_review.linkify_text(text, REPO, SHA), text)
 
     def test_backticked_code_identifier_stays_plain(self):
+        """Tests that backticked identifiers with dots are not linkified.
+
+        The dot does not identify a file suffix."""
         text = "see `DbSchemaVersion.Equals` and `version.Minor`"
         self.assertEqual(post_review.linkify_text(text, REPO, SHA), text)
 
-    def test_backticked_file_name_still_links(self):
+    def test_backticked_file_name_links(self):
+        """Tests that backticked file names are linkified."""
         out = post_review.linkify_text("see `Properties.vb`", REPO, SHA)
         self.assertEqual(
             out,
             "see [Properties.vb]"
             "(https://github.com/kappmeier/gravo/blob/abc123/Properties.vb)",
+        )
+
+    def test_backticked_gitignore_links(self):
+        """Tests that backticked dotfiles are linkified."""
+        out = post_review.linkify_text("see `.gitignore`", REPO, SHA)
+        self.assertEqual(
+            out,
+            "see [.gitignore]"
+            "(https://github.com/kappmeier/gravo/blob/abc123/.gitignore)",
         )
 
     def test_existing_urls_are_not_rewritten(self):
@@ -123,12 +136,21 @@ class DiffPlacementTest(unittest.TestCase):
 
 
 class ReviewPromptTest(unittest.TestCase):
+    """Tests for the review prompt template.
+    
+    These tests check that the review prompt template contains certain instructions. Given the
+    non-deterministic nature of AI-generated content, testing the presence of key instructions
+    is the best we can.
+    """
+
     def test_template_formats_and_asks_for_short_lines(self):
+        """Asserts that the review prompt asks for short lines in comments."""
         template = run_review.load_prompt_template()
         rendered = template.format(readme="", solution="", layout="", pr_number="27", diff="")
         self.assertIn("80 to 100", rendered)
 
     def test_template_tells_reviewer_to_quote_the_added_line(self):
+        """Asserts that the review prompt asks to quote the exact added line in each comment."""
         template = run_review.load_prompt_template()
         rendered = template.format(readme="", solution="", layout="", pr_number="37", diff="")
         self.assertIn("quote the exact added", rendered)
