@@ -187,7 +187,7 @@ PATH_EXTENSIONS = {
     # data and config
     "json", "s3db", "voc", "gitignore",
     # docs and assets
-    "md", "png",
+    "txt", "md", "png",
 }
 """Extensions assumed to refer to a repo file when occurring in dotted tokens."""
 
@@ -200,16 +200,18 @@ def _looks_like_path(path):
     Accepted suffixes are listed in `PATH_EXTENSIONS`.
     
     The heuristic should ensure that `Properties.vb` links while
-    `DbSchemaVersion.Equals` stays plain. It can misjudge both ways: a real
-    file with an unlisted extension is left alone, and a dotted word ending in
-    a listed extension gets linked.
-
+    `DbSchemaVersion.Equals` stays plain.
+    
         >>> _looks_like_path("GravoCore/Deck.vb")
         True
         >>> _looks_like_path("Properties.vb")
         True
         >>> _looks_like_path("DbSchemaVersion.Equals")
         False
+
+    It can misjudge both ways: a real file with an unlisted extension is left
+    alone, and a dotted word ending in a listed extension gets linked:
+
         >>> _looks_like_path("data.unknownext")
         False
         >>> _looks_like_path("notes.txt")
