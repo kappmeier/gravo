@@ -18,6 +18,10 @@ readability on GitHub:
 - put code into fenced code blocks with a language tag (a fence opened with
   three backticks followed by vb, csharp, or diff)
 
+For each inline comment, quote the exact added (`+`) diff line you are flagging.
+Do not confuse removed (`-`) lines with the new code. If the new-side code does not
+actually contain the problem, do not emit a comment.
+
 Output ONLY a single JSON object, no markdown fences and no other text:
 {{"summary": "<one paragraph: what changed, risks, open questions>",
   "comments": [{{"path": "<changed file>", "line": <line number on the new side of the diff>,

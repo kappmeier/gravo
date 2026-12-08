@@ -179,19 +179,60 @@ def file_url(path, line, repository, commit):
     return url
 
 
+PATH_EXTENSIONS = {
+    # .NET (VB / C#)
+    "vb", "cs", "axaml", "vbproj", "csproj", "sln",
+    # Python and CI
+    "py", "yml",
+    # data and config
+    "json", "s3db", "voc", "gitignore",
+    # docs and assets
+    "txt", "md", "png",
+}
+"""Extensions assumed to refer to a repo file when occurring in dotted tokens."""
+
+
 def _looks_like_path(path):
-    """True when the text plausibly names a repo file, not a word or host."""
-    return "/" in path or "." in path
+    """True when the text plausibly names a repo file, not a code identifier.
+
+    "Plausibly" is defined by the following heuristic: a '/' always counts as a
+    path. If no slash is present the token needs a '.' to indicate a file.
+    Accepted suffixes are listed in `PATH_EXTENSIONS`.
+    
+    The heuristic should ensure that `Properties.vb` links while
+    `DbSchemaVersion.Equals` stays plain.
+    
+        >>> _looks_like_path("GravoCore/Deck.vb")
+        True
+        >>> _looks_like_path("Properties.vb")
+        True
+        >>> _looks_like_path("DbSchemaVersion.Equals")
+        False
+
+    It can misjudge both ways: a real file with an unlisted extension is left
+    alone, and a dotted word ending in a listed extension gets linked:
+
+        >>> _looks_like_path("data.unknownext")
+        False
+        >>> _looks_like_path("notes.txt")
+        True
+    """
+    if "/" in path:
+        return True
+    if "." not in path:
+        return False
+    return path.rsplit(".", 1)[1].lower() in PATH_EXTENSIONS
 
 
 def _linkify_match(match, repository, commit):
-    """Turn one FILE_REF match into a markdown link to the head SHA.
+    """Turn one `FILE_REF` match into a markdown link to the head SHA.
 
-    Covers all three forms FILE_REF matches: backticked `path:line` (groups
-    bt_pl/bt_line, linked with a #L<line> anchor), backticked `path` (group
-    bt_path, linked without an anchor), and bare `path:line` (groups
-    bare_path/bare_line). A ref that does not look like a repo path (no '/' or
-    '.') is returned unchanged.
+    Covers all three forms FILE_REF matches:
+    - backticked `path:line` (groups bt_pl/bt_line, linked with a #L<line> anchor)
+    - backticked `path` (group bt_path, linked without an anchor)
+    - bare `path:line` (groups bare_path/bare_line)
+
+    A ref that fails `_looks_like_path` is returned unchanged.
     """
     if match.group("bt_pl") is not None:
         path, line = match.group("bt_pl"), int(match.group("bt_line"))
