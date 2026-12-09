@@ -19,6 +19,7 @@ public sealed partial class WordEditorViewModel : ObservableObject
     [ObservableProperty] private string _post = "";
     [ObservableProperty] private string _meaning = "";
     [ObservableProperty] private string _additionalInfo = "";
+    [ObservableProperty] private string _reading = "";
     [ObservableProperty] private string _language = "";
     [ObservableProperty] private string _mainLanguage = "";
     [ObservableProperty] private int _wordTypeIndex;
@@ -55,6 +56,7 @@ public sealed partial class WordEditorViewModel : ObservableObject
         Meaning = entry.Meaning;
         WordTypeIndex = WordTypeValues.ToList().IndexOf(entry.WordType);
         Irregular = entry.Irregular;
+        Reading = entry.Reading;
         Language = main.Language;
         MainLanguage = main.MainLanguage;
     }
@@ -85,6 +87,7 @@ public sealed partial class WordEditorViewModel : ObservableObject
             Meaning = Meaning,
             AdditionalTargetLangInfo = AdditionalInfo,
             Irregular = Irregular,
+            Reading = Reading,
         };
         if (WordTypeIndex >= 0)
         {

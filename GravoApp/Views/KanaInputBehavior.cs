@@ -1,0 +1,145 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Gravo;
+
+namespace GravoApp.Views;
+
+/// <summary>
+/// Attached behavior that converts live romaji typing into kana on a <see cref="TextBox"/>.
+/// Set <see cref="SetEnabled"/> to true to activate. Uses <see cref="KanaInputProcessor"/> from core.
+/// Handlers are attached with <see cref="RoutingStrategies.Tunnel"/> so they run before the
+/// TextBox's own class handlers insert raw text.
+/// </summary>
+public static class KanaInputBehavior
+{
+    public static readonly AttachedProperty<bool> EnabledProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, bool>("Enabled", typeof(KanaInputBehavior));
+
+    private static readonly AttachedProperty<KanaInputProcessor?> ProcessorProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, KanaInputProcessor?>("Processor", typeof(KanaInputBehavior));
+
+    private static readonly AttachedProperty<string?> LastTextProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, string?>("LastText", typeof(KanaInputBehavior));
+
+    static KanaInputBehavior()
+    {
+        EnabledProperty.Changed.AddClassHandler<TextBox>((box, e) => OnEnabledChanged(box, e.NewValue is true));
+    }
+
+    public static void SetEnabled(TextBox box, bool value) => box.SetValue(EnabledProperty, value);
+    public static bool GetEnabled(TextBox box) => box.GetValue(EnabledProperty);
+
+    private static void OnEnabledChanged(TextBox box, bool enabled)
+    {
+        if (enabled)
+        {
+            box.SetValue(ProcessorProperty, new KanaInputProcessor());
+            box.SetValue(LastTextProperty, box.Text ?? "");
+            box.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        }
+        else
+        {
+            box.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
+            box.SetValue(ProcessorProperty, null);
+            box.SetValue(LastTextProperty, null);
+        }
+    }
+
+    private static void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox box) return;
+        var processor = box.GetValue(ProcessorProperty);
+        if (processor is null) return;
+
+        // Let clipboard/editing shortcuts (Ctrl+X/C/V/A, etc.) through untouched
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
+        {
+            return;
+        }
+
+        // Resync if the box text changed outside our handler
+        ResyncIfTextChanged(box, processor);
+
+        if (TryHandleKey(box, processor, e) is not { } result)
+        {
+            return;
+        }
+
+        ApplyResult(box, e, result.Text, result.Caret);
+    }
+
+    private static void ResyncIfTextChanged(TextBox box, KanaInputProcessor processor)
+    {
+        var lastText = box.GetValue(LastTextProperty) ?? "";
+        var currentText = box.Text ?? "";
+        if (currentText != lastText)
+        {
+            processor.SetText(currentText);
+        }
+    }
+
+    private static (string Text, int Caret)? TryHandleKey(TextBox box, KanaInputProcessor processor, KeyEventArgs e)
+    {
+        if (e.Key == Key.Back)
+        {
+            return HandleBackspace(box, processor);
+        }
+        return TryAppendChar(box, processor, e.Key);
+    }
+
+    private static (string Text, int Caret) HandleBackspace(TextBox box, KanaInputProcessor processor)
+    {
+        var selStart = box.SelectionStart;
+        var selEnd = box.SelectionEnd;
+        if (selStart != selEnd)
+        {
+            var result = processor.DeleteRange(selStart, selEnd);
+            return (result.Text, result.Caret);
+        }
+
+        // No selection: delete the character before the caret
+        var caret = box.CaretIndex;
+        var bs = processor.BackspaceAt(caret);
+        return (bs.Text, bs.Caret);
+    }
+
+    private static (string Text, int Caret)? TryAppendChar(TextBox box, KanaInputProcessor processor, Key key)
+    {
+        var ch = KeyToChar(key);
+        if (ch is null)
+        {
+            return null;
+        }
+
+        var selStart = box.SelectionStart;
+        var selEnd = box.SelectionEnd;
+        if (selStart != selEnd)
+        {
+            processor.DeleteRange(selStart, selEnd);
+        }
+
+        return processor.InsertTextAt(selStart, ch);
+    }
+
+    private static void ApplyResult(TextBox box, KeyEventArgs e, string newText, int caret)
+    {
+        box.Text = newText;
+        box.SetValue(LastTextProperty, newText);
+        // Collapse the selection explicitly so the TextBox default does not re-apply it
+        box.SelectionStart = caret;
+        box.SelectionEnd = caret;
+        box.CaretIndex = caret;
+        e.Handled = true;
+    }
+
+    private static string? KeyToChar(Key key)
+    {
+        if (key >= Key.A && key <= Key.Z)
+        {
+            return ((char)('a' + (key - Key.A))).ToString();
+        }
+        return null;
+    }
+}

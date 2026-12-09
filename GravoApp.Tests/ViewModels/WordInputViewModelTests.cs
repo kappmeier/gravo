@@ -164,6 +164,7 @@ public class WordInputViewModelTests
         fixture.Post = "s";
         fixture.Meaning = "Haus";
         fixture.AdditionalInfo = "n.";
+        fixture.Reading = "haʊs";
         fixture.SelectedWordTypeIndex = 0;
         fixture.Irregular = true;
         await fixture.AddSubEntryCommand.ExecuteAsync(null);
@@ -174,10 +175,26 @@ public class WordInputViewModelTests
         captured.Post.Should().Be("s");
         captured.Meaning.Should().Be("Haus");
         captured.AdditionalTargetLangInfo.Should().Be("n.");
+        captured.Reading.Should().Be("haʊs");
         captured.WordType.Should().Be(WordType.Substantive);
         captured.Irregular.Should().BeTrue();
         _dialogs.Verify(d => d.ShowMessageAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         _dialogs.Verify(d => d.ConfirmAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task AddSubEntry_WithoutReading_DefaultsToEmpty()
+    {
+        WordEntry? captured = null;
+        _dictionary.Setup(d => d.AddSubEntry(It.IsAny<WordEntry>(), "Haus", "english", "german"))
+            .Callback<WordEntry, string, string, string>((entry, _, _, _) => captured = entry);
+
+        var fixture = Create();
+        FillHouse(fixture);
+        await fixture.AddSubEntryCommand.ExecuteAsync(null);
+
+        captured.Should().NotBeNull();
+        captured!.Reading.Should().Be("");
     }
 
     [Test]

@@ -45,7 +45,7 @@ public sealed class TempVocabulary : IDisposable
     /// <returns>The added word with its database index.</returns>
     public WordEntry AddWord(string mainEntry, string language, string word, string meaning,
         WordType type = WordType.Substantive, string pre = "", string post = "", string info = "",
-        bool irregular = false)
+        bool irregular = false, string reading = "")
     {
         try
         {
@@ -55,7 +55,7 @@ public sealed class TempVocabulary : IDisposable
         {
             // The main entry is shared by several words.
         }
-        var entry = new WordEntry(word, pre, post, type, meaning, info, irregular);
+        var entry = new WordEntry(word, pre, post, type, meaning, info, irregular, reading);
         Dictionary.AddSubEntry(entry, mainEntry, language, MainLanguage);
         return entry;
     }

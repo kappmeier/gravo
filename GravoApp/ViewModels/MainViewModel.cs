@@ -40,14 +40,20 @@ public sealed partial class MainViewModel : ViewModelBase
     public ObservableCollection<LanguageMenuItem> Languages { get; }
 
     /// <summary>
-    /// Shows a hint when the vocabulary database needs an update.
+    /// Migrates the vocabulary database to the current schema version when it is outdated.
     /// </summary>
+    /// <remarks>A hint is shown first when the next update is complex and may take time.</remarks>
     public async Task CheckDatabaseVersionAsync()
     {
         if (!_s.Management.IsSchemaVersionUpToDate())
         {
-            await _s.Dialogs.ShowMessageAsync(
-                Texts.Get(localization.HINT), Texts.Get(localization.DB_VERSION_OUTDATED));
+            var current = _s.Management.GetCurrentSchemaVersion();
+            if (_s.Management.IsSchemaUpdateComplex(current))
+            {
+                await _s.Dialogs.ShowMessageAsync(
+                    Texts.Get(localization.HINT), Texts.Get(localization.MANAGEMENT_UPDATE_MAY_TAKE_TIME));
+            }
+            _s.Management.UpdateDatabaseSchemaVersion();
         }
     }
 

@@ -21,6 +21,7 @@ public sealed class ExplorerRow
     public string Meaning { get; init; } = "";
     public string WordType { get; init; } = "";
     public string AdditionalInfo { get; init; } = "";
+    public string Reading { get; init; } = "";
     public string Irregular { get; init; } = "";
     public string Marked { get; init; } = "";
     public string SubGroup { get; init; } = "";

@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using Avalonia.Controls;
+using Gravo;
 using GravoApp.ViewModels;
 
 namespace GravoApp.Views;
@@ -8,7 +10,7 @@ namespace GravoApp.Views;
 /// </summary>
 /// <remarks>
 /// The main entry box has the focus on opening. After each add it gets the focus back with its text selected, so
-/// the next word can be typed immediately.
+/// the next word can be typed immediately. Kana input is enabled on the Reading box for Japanese.
 /// </remarks>
 public partial class WordInputWindow : Window
 {
@@ -26,11 +28,31 @@ public partial class WordInputWindow : Window
         if (_viewModel is not null)
         {
             _viewModel.SelectMainEntryRequested -= SelectMainEntry;
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
         _viewModel = DataContext as WordInputViewModel;
         if (_viewModel is not null)
         {
             _viewModel.SelectMainEntryRequested += SelectMainEntry;
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            UpdateKanaInput();
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(WordInputViewModel.SelectedLanguage) or nameof(WordInputViewModel.LanguageText)
+            or nameof(WordInputViewModel.NewLanguages))
+        {
+            UpdateKanaInput();
+        }
+    }
+
+    private void UpdateKanaInput()
+    {
+        if (_viewModel is not null)
+        {
+            KanaInputBehavior.SetEnabled(ReadingBox, Languages.IsJapanese(_viewModel.Language));
         }
     }
 

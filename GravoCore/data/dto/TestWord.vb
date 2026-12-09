@@ -85,6 +85,12 @@ Public Class TestWord
         End Get
     End Property
 
+    Public ReadOnly Property Reading As String
+        Get
+            Return _wordEntry.Reading
+        End Get
+    End Property
+
     Public Overrides Function Equals(obj As Object) As Boolean
         Dim word = TryCast(obj, TestWord)
         Return word IsNot Nothing AndAlso

@@ -22,8 +22,10 @@ Public Class GroupDaoTests
     Class MockWordEntry
         Inherits WordEntry
 
-        Protected Friend Sub New(index As Integer, word As String, pre As String, post As String, wordType As WordType, meaning As String, additionalTargetLangInfo As String, irregular As Boolean)
-            MyBase.New(index, word, pre, post, wordType, meaning, additionalTargetLangInfo, irregular)
+        Protected Friend Sub New(index As Integer, word As String, pre As String, post As String, wordType As WordType,
+                                 meaning As String, additionalTargetLangInfo As String, irregular As Boolean,
+                                 Optional reading as String = "")
+            MyBase.New(index, word, pre, post, wordType, meaning, additionalTargetLangInfo, irregular, reading)
         End Sub
     End Class
     Public Shared ReadOnly word1 As MockWordEntry = New MockWordEntry(1, "word1", "pre", "post", WordType.Verb, "m", "l", False)

@@ -7,7 +7,8 @@ Imports NUnit.Framework
 ''' </summary>
 <TestFixture>
 Public Class TestWordTests
-    Private ReadOnly wordEntry As WordEntry = New WordEntry("word", "pre", "post", WordType.Verb, "meaning", "info", True)
+    Private ReadOnly wordEntry As WordEntry = _
+        New WordEntry("word", "pre", "post", WordType.Verb, "meaning", "info", True, "ɹɛdɪŋ")
 
     <Test>
     Public Sub Constructor_DelegatesFieldsToWrappedWordEntry()
@@ -19,6 +20,7 @@ Public Class TestWordTests
         testWord.Meaning.Should.Be("meaning")
         testWord.AdditionalTargetLangInfo.Should.Be("info")
         testWord.Irregular.Should.Be(True)
+        testWord.Reading.Should.Be("ɹɛdɪŋ")
         testWord.Index.Should.Be(wordEntry.Index)
         testWord.WordIndex.Should.Be(wordEntry.WordIndex)
         testWord.WordEntry.Should.Be(wordEntry)
@@ -99,9 +101,8 @@ Public Class TestWordTests
 
     <Test>
     Public Sub GetHashCode_SameCtorArgs_ReturnsEqualHashCodes()
-        Dim entryA As New WordEntry("word", "pre", "post", WordType.Verb, "meaning", "info", True)
-        Dim entryB As New WordEntry("word", "pre", "post", WordType.Verb, "meaning", "info", True)
-        Dim testWordA As New TestWord(entryA, True, "example")
+        Dim entryB As New WordEntry("word", "pre", "post", WordType.Verb, "meaning", "info", True, "ɹɛdɪŋ")
+        Dim testWordA As New TestWord(wordEntry, True, "example")
         Dim testWordB As New TestWord(entryB, True, "example")
 
         testWordA.GetHashCode().Should.Be(testWordB.GetHashCode())

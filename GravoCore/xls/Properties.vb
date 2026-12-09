@@ -11,6 +11,7 @@ Public Class Properties
         DictionaryWordsMaxLengthPost = builder.DictionaryWordsMaxLengthPost
         DictionaryWordsMaxLengthMeaning = builder.DictionaryWordsMaxLengthMeaning
         DictionaryWordsMaxLengthAdditionalTargetLangInfo = builder.DictionaryWordsMaxLengthAdditionalTargetLangInfo
+        DictionaryWordsMaxLengthReading = builder.DictionaryWordsMaxLengthReading
         DictionaryMainMaxLengthWordEntry = builder.DictionaryMainMaxLengthWordEntry
         DictionaryMainMaxLengthLanguage = builder.DictionaryMainMaxLengthLanguage
         DictionaryMainMaxLengthMainLanguage = builder.DictionaryMainMaxLengthMainLanguage
@@ -27,6 +28,7 @@ Public Class Properties
     Public ReadOnly Property DictionaryWordsMaxLengthPost As Byte
     Public ReadOnly Property DictionaryWordsMaxLengthMeaning As Byte
     Public ReadOnly Property DictionaryWordsMaxLengthAdditionalTargetLangInfo As Byte
+    Public ReadOnly Property DictionaryWordsMaxLengthReading As Byte
     Public ReadOnly Property DictionaryMainMaxLengthWordEntry As Byte
     Public ReadOnly Property DictionaryMainMaxLengthLanguage As Byte
     Public ReadOnly Property DictionaryMainMaxLengthMainLanguage As Byte
@@ -63,17 +65,22 @@ Public Class Properties
             End If
         End Function
 
+        ''' <summary>
+        ''' Determines whether the specified object is equal to the current object.        
+        ''' </summary>
+        ''' <remarks>
+        ''' The version identity is major.minor only, like CompareTo and ToString. Date and description are
+        ''' informational: database rows may carry a different description text than the code constant.
+        ''' </remarks>
         Public Overrides Function Equals(obj As Object) As Boolean
             Dim version = TryCast(obj, DbSchemaVersion)
             Return version IsNot Nothing AndAlso
                    Major = version.Major AndAlso
-                   Minor = version.Minor AndAlso
-                   Introduction = version.Introduction AndAlso
-                   Description = version.Description
+                   Minor = version.Minor
         End Function
 
         Public Overrides Function GetHashCode() As Integer
-            Return (Major, Minor, Introduction, Description).GetHashCode()
+            Return (Major, Minor).GetHashCode()
         End Function
 
         Public Overrides Function ToString() As String
@@ -90,6 +97,7 @@ Public Class Properties
         Friend Property DictionaryWordsMaxLengthPost As Byte
         Friend Property DictionaryWordsMaxLengthMeaning As Byte
         Friend Property DictionaryWordsMaxLengthAdditionalTargetLangInfo As Byte
+        Friend Property DictionaryWordsMaxLengthReading As Byte
         Friend Property DictionaryMainMaxLengthWordEntry As Byte
         Friend Property DictionaryMainMaxLengthLanguage As Byte
         Friend Property DictionaryMainMaxLengthMainLanguage As Byte
@@ -122,6 +130,11 @@ Public Class Properties
 
         Public Function WithDictionaryWordsMaxLengthAdditionalTargetLangInfo(value As Byte) As PropertiesBuilder
             DictionaryWordsMaxLengthAdditionalTargetLangInfo = value
+            Return Me
+        End Function
+
+        Public Function WithDictionaryWordsMaxLengthReading(value As Byte) As PropertiesBuilder
+            DictionaryWordsMaxLengthReading = value
             Return Me
         End Function
 
