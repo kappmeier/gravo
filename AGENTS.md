@@ -26,7 +26,7 @@ Features are implemented with the superpowers workflow: brainstorming, writing-p
 ## Architecture Decision Records (ADRs)
 
 Create an ADR for every significant architecture decision (architecture, tooling, convention,
-process) and store it in `docs/adr/`. Create a copy of [adr-template.md](docs/adr/0000-template.md),
+process) and store it in `docs/adr/`. Create a copy of [0000-template.md](docs/adr/0000-template.md),
 numbered sequentially and rename to `NNNN-short-title.md`.
 
 For a new ADR, fill in the template sections: status, date, context & problem, options considered,
