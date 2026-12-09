@@ -169,13 +169,16 @@ Public Module KanaRomaji
         End If
         If len <> 1 OrElse slice <> "n" OrElse mode <> RomajiMode.Ime Then Return Nothing
 
+        ' A lone "n" can still start a な行 syllable (na/ni/nu/ne/no/nya), so in IME mode it stays pending
+        ' instead of committing ん. "nn" has no な行 reading, so both n's commit as one ん. Doubled
+        ' consonants (kitte -> きって) are handled earlier as っ by TryMatchSokuon.
         Dim nextIdx = pos + 1
         If nextIdx < input.Length AndAlso input.Substring(nextIdx, 1) = "n" Then
             result.Append("ん"c)
             Return 2
         End If
         If nextIdx = input.Length OrElse input.Substring(nextIdx, 1) = "y" Then
-            Return 0 ' IME: trailing n or n before y stays pending (な行 may follow)
+            Return 0 ' trailing n / n before y: keep pending, a な行 syllable may follow
         End If
         Return Nothing ' no special case: fall through to Syllables table ("n" -> ん)
     End Function

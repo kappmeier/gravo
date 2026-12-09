@@ -32,9 +32,9 @@ Public Class KanaInputProcessor
         Dim result = KanaRomaji.RomajiToKana(pendingBefore, KanaRomaji.RomajiMode.Ime)
         _committed = inserted.Substring(0, split) & result.Kana
         _pending = result.Remaining
-        ' The caret lands after the inserted input: converted kana plus the unconsumed pending and input chars
         Dim pendingBeforeCaret = caret - split
         Dim consumedTotal = pendingBefore.Length - result.Remaining.Length
+        ' Caret lands after the inserted text: split + converted kana, then the unconsumed pending + raw input chars
         Dim newCaret = split + result.Kana.Length + (pendingBeforeCaret - consumedTotal) + input.Length
         Return (_committed & _pending, newCaret)
     End Function
