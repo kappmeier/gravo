@@ -1,6 +1,6 @@
 # ADR-0001: Architecture for Japanese vocabulary testing
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-10
 
 ## Context & problem
