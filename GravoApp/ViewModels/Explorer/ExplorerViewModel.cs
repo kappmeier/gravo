@@ -599,21 +599,19 @@ public sealed partial class ExplorerViewModel : ViewModelBase
 
     /// <summary>Loads the children of an expanded node.</summary>
     /// <remarks>
-    /// A language gets the letters A to Z, and a letter with main entries gets a placeholder. A letter gets its
-    /// distinct main entries and a sub group gets its words.
+    /// A language gets its letters assigned, A to Z for Latin languages, or the 46 base kana of the gojūon table for
+    /// Japanese, and a letter with main entries gets a placeholder. A letter gets its distinct main entries and a sub
+    /// group gets its words.
     /// </remarks>
     private void LoadChildren(ExplorerNode node)
     {
         switch (node.Kind)
         {
             case NodeKind.Language:
-                node.SetChildren(Letters.Select(letter => CreateNode(NodeKind.Letter, letter, node,
-                    Dictionary.WordCount(node.Title, node.MainLanguage!, letter) > 0)).ToList());
+                node.SetChildren(LanguageChildren(node));
                 break;
             case NodeKind.Letter:
-                node.SetChildren(Dictionary.GetMainEntries(node.Language!, node.MainLanguage!, node.Title)
-                    .Select(entry => entry.Word).Distinct()
-                    .Select(word => CreateNode(NodeKind.MainEntry, word, node)).ToList());
+                node.SetChildren(MainEntryChildren(node));
                 break;
             case NodeKind.SubGroup:
                 node.SetChildren(LoadSubGroup(node).Entries
@@ -621,6 +619,45 @@ public sealed partial class ExplorerViewModel : ViewModelBase
                 break;
         }
     }
+
+    /// <summary>Builds the letter nodes of a language: A to Z, or the 46 base kana for Japanese.</summary>
+    /// <remarks>
+    /// Japanese main entries are sorted by gojūon, with dakuten, handakuten, small kana and katakana entries under
+    /// their base kana.
+    /// </remarks>
+    private List<ExplorerNode> LanguageChildren(ExplorerNode node) =>
+        Gojuon.IsJapaneseLanguage(node.Title) ? KanaChildren(node) : LetterChildren(node);
+
+    private List<ExplorerNode> LetterChildren(ExplorerNode node) =>
+        Letters.Select(letter => CreateNode(NodeKind.Letter, letter, node,
+            Dictionary.WordCount(node.Title, node.MainLanguage!, letter) > 0)).ToList();
+
+    private List<ExplorerNode> KanaChildren(ExplorerNode node)
+    {
+        var counts = Dictionary.GetMainEntries(node.Title, node.MainLanguage!)
+            .Select(entry => Gojuon.BaseKanaOf(SortKey(entry)))
+            .Where(kana => kana is not null)
+            .GroupBy(kana => kana!)
+            .ToDictionary(group => group.Key, group => group.Count());
+        return Gojuon.Kana
+            .Select(kana => CreateNode(NodeKind.Letter, kana, node,
+                                       counts.TryGetValue(kana, out var count) && count > 0))
+            .ToList();
+    }
+
+    /// <summary>Builds the distinct main entry nodes of a letter.</summary>
+    private List<ExplorerNode> MainEntryChildren(ExplorerNode node) =>
+        MainEntriesOf(node).Select(entry => entry.Word).Distinct()
+            .Select(word => CreateNode(NodeKind.MainEntry, word, node)).ToList();
+
+    private IEnumerable<MainEntry> MainEntriesOf(ExplorerNode node) =>
+        Gojuon.IsJapaneseLanguage(node.Language!)
+            ? Dictionary.GetMainEntries(node.Language!, node.MainLanguage!)
+                .Where(entry => Gojuon.BaseKanaOf(SortKey(entry)) == node.Title)
+                .OrderBy(SortKey, Gojuon.Instance)
+            : Dictionary.GetMainEntries(node.Language!, node.MainLanguage!, node.Title);
+
+    private static string SortKey(MainEntry entry) => Gojuon.SortText(entry.Word, entry.Reading);
 
     /// <summary>Fills the list for the selected node and selects the first row.</summary>
     private void LoadList()
@@ -657,14 +694,29 @@ public sealed partial class ExplorerViewModel : ViewModelBase
                 break;
             case NodeKind.Language:
                 Style = ListStyle.Language;
-                foreach (var entry in Dictionary.GetMainEntries(node.Title, node.MainLanguage!))
+                var languageEntries = Dictionary.GetMainEntries(node.Title, node.MainLanguage!);
+                if (Gojuon.IsJapaneseLanguage(node.Title))
+                {
+                    languageEntries = languageEntries
+                        .OrderBy(entry => Gojuon.SortText(entry.Word, entry.Reading), Gojuon.Instance).ToList();
+                }
+                foreach (var entry in languageEntries)
                 {
                     Rows.Add(new ExplorerRow(null) { Word = entry.Word });
                 }
                 break;
             case NodeKind.Letter:
                 Style = ListStyle.WordEntry;
-                AddWordRows(Dictionary.GetWords(node.Language!, node.MainLanguage!, node.Title));
+                if (Gojuon.IsJapaneseLanguage(node.Language!))
+                {
+                    AddWordRows(Dictionary.GetWords(node.Language!, node.MainLanguage!)
+                        .Where(entry => Gojuon.BaseKanaOf(Gojuon.SortText(entry.Word, entry.Reading)) == node.Title)
+                        .OrderBy(entry => Gojuon.SortText(entry.Word, entry.Reading), Gojuon.Instance));
+                }
+                else
+                {
+                    AddWordRows(Dictionary.GetWords(node.Language!, node.MainLanguage!, node.Title));
+                }
                 break;
             case NodeKind.MainEntry:
                 Style = ListStyle.WordEntry;
