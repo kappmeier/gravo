@@ -425,7 +425,14 @@ Public Class DictionaryDao
 
     Public Function GetMainEntries(ByVal language As String, ByVal mainLanguage As String) As ICollection(Of MainEntry) Implements IDictionaryDao.GetMainEntries
         Dim command As String = "
-            SELECT [Index], WordEntry
+            SELECT [Index], WordEntry,
+                   (SELECT W.Reading
+                      FROM DictionaryWords W
+                     WHERE W.MainIndex = DictionaryMain.[Index]
+                       AND W.Reading IS NOT NULL
+                       AND W.Reading <> ''
+                     ORDER BY W.[Index]
+                     LIMIT 1)
               FROM DictionaryMain
              WHERE LanguageName = ?
                AND MainLanguage = ?
@@ -438,7 +445,14 @@ Public Class DictionaryDao
 
     Public Function GetMainEntries(ByVal language As String, ByVal mainLanguage As String, ByVal startsWith As String) As ICollection(Of MainEntry) Implements IDictionaryDao.GetMainEntries
         Dim command As String = "
-            SELECT [Index], WordEntry
+            SELECT [Index], WordEntry,
+                   (SELECT W.Reading
+                      FROM DictionaryWords W
+                     WHERE W.MainIndex = DictionaryMain.[Index]
+                       AND W.Reading IS NOT NULL
+                       AND W.Reading <> ''
+                     ORDER BY W.[Index]
+                     LIMIT 1)
               FROM DictionaryMain
              WHERE LanguageName = ?
                AND MainLanguage = ?
@@ -452,8 +466,10 @@ Public Class DictionaryDao
     Private Shared Function ExtractMainEntries(DBConnection As IDataBaseOperation, language As String, mainLanguage As String) As ICollection(Of MainEntry)
         ExtractMainEntries = New Collection(Of MainEntry)
         Do While DBConnection.DBCursor.Read()
-            Dim wordEntry = ExtractMainEntry(DBConnection, language, mainLanguage)
-            ExtractMainEntries.Add(wordEntry)
+            Dim index As Integer = DBConnection.SecureGetInt32(0)
+            Dim word As String = DBConnection.SecureGetString(1)
+            Dim reading As String = DBConnection.SecureGetString(2)
+            ExtractMainEntries.Add(New MainEntry(index, word, language, mainLanguage, reading))
         Loop
     End Function
 
