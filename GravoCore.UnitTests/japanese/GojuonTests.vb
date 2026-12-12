@@ -72,15 +72,6 @@ Public Class GojuonTests
     End Sub
 
     <Test>
-    Public Sub RowOf_ReturnsGojuonRowOfFirstKana()
-        Gojuon.RowOf("がし").Should().Be(1)
-        Gojuon.RowOf("ぱぴぷ").Should().Be(5)
-        Gojuon.RowOf("ん").Should().Be(10)
-        Gojuon.RowOf("katakana カタカナ").Should().Be(-1)
-        Gojuon.RowOf("").Should().Be(-1)
-    End Sub
-
-    <Test>
     Public Sub IsJapaneseLanguage_MatchesJapaneseOnly()
         Gojuon.IsJapaneseLanguage("japanese").Should().BeTrue()
         Gojuon.IsJapaneseLanguage(" Japanese ").Should().BeTrue()

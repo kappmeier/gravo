@@ -95,16 +95,6 @@ Public Class Gojuon
         Return If(String.IsNullOrWhiteSpace(reading), word, reading)
     End Function
 
-    ''' <summary>Returns the index of the gojūon row the <paramref name="text"/> starts with.</summary>
-    ''' <returns>The row index, or -1 when the text does not start with a kana.</returns>
-    Public Shared Function RowOf(ByVal text As String) As Integer
-        If String.IsNullOrEmpty(text) Then
-            Return -1
-        End If
-        Dim key = KeyOf(text(0), Nothing)
-        Return If(key(0) < UnknownRow, key(0), -1)
-    End Function
-
     ''' <summary>Returns the base kana (one of the 46 gojūon table entries) the <paramref name="text"/> starts with.</summary>
     ''' <remarks>Dakuten, handakuten, small kana and katakana map to their base kana, so が belongs to か and ア to あ.</remarks>
     ''' <returns>The base kana, or <c>Nothing</c> when the text does not start with a kana.</returns>
