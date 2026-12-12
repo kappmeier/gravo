@@ -600,8 +600,9 @@ public sealed partial class ExplorerViewModel : ViewModelBase
     /// <summary>Loads the children of an expanded node.</summary>
     /// <remarks>
     /// A language gets its letters assigned, A to Z for Latin languages, or the 46 base kana of the gojūon table for
-    /// Japanese, and a letter with main entries gets a placeholder. A letter gets its distinct main entries and a sub
-    /// group gets its words.
+    /// Japanese. A kana/letter with main entries or words gets a placeholder. A letter gets the main entries sorting
+    /// under it plus the main entries of its words, so the expansion covers the word list of the letter node, and a
+    /// sub group gets its words.
     /// </remarks>
     private void LoadChildren(ExplorerNode node)
     {
@@ -634,18 +635,28 @@ public sealed partial class ExplorerViewModel : ViewModelBase
 
     private List<ExplorerNode> KanaChildren(ExplorerNode node)
     {
-        var counts = Dictionary.GetMainEntries(node.Title, node.MainLanguage!)
-            .Select(entry => Gojuon.BaseKanaOf(SortKey(entry)))
-            .Where(kana => kana is not null)
-            .GroupBy(kana => kana!)
-            .ToDictionary(group => group.Key, group => group.Count());
+        var kanaWithContent = KanaWithContent(node);
         return Gojuon.Kana
-            .Select(kana => CreateNode(NodeKind.Letter, kana, node,
-                                       counts.TryGetValue(kana, out var count) && count > 0))
+            .Select(kana => CreateNode(NodeKind.Letter, kana, node, kanaWithContent.Contains(kana)))
             .ToList();
     }
 
-    /// <summary>Builds the distinct main entry nodes of a letter.</summary>
+    /// <summary>
+    /// Returns the base kana that have main entries or words, so a kana node gets an expander exactly when its list is
+    /// not empty.
+    /// </summary>
+    private HashSet<string> KanaWithContent(ExplorerNode node)
+    {
+        var keys = Dictionary.GetMainEntries(node.Title, node.MainLanguage!)
+            .Select(entry => Gojuon.BaseKanaOf(SortKey(entry)))
+            .Concat(Dictionary.GetWords(node.Title, node.MainLanguage!)
+                .Select(word => Gojuon.BaseKanaOf(SortKey(word))));
+        return keys.Where(kana => kana is not null).Select(kana => kana!).ToHashSet();
+    }
+
+    /// <summary>
+    /// Builds the distinct main entry nodes of a letter: the entries sorting under it plus the main entries of its words.
+    /// </summary>
     private List<ExplorerNode> MainEntryChildren(ExplorerNode node) =>
         MainEntriesOf(node).Select(entry => entry.Word).Distinct()
             .Select(word => CreateNode(NodeKind.MainEntry, word, node)).ToList();
@@ -654,10 +665,16 @@ public sealed partial class ExplorerViewModel : ViewModelBase
         Gojuon.IsJapaneseLanguage(node.Language!)
             ? Dictionary.GetMainEntries(node.Language!, node.MainLanguage!)
                 .Where(entry => Gojuon.BaseKanaOf(SortKey(entry)) == node.Title)
+                .Union(Dictionary.GetWords(node.Language!, node.MainLanguage!)
+                    .Where(word => Gojuon.BaseKanaOf(SortKey(word)) == node.Title)
+                    .Select(word => Dictionary.GetMainEntry(word)))
+                .DistinctBy(entry => entry.Word)
                 .OrderBy(SortKey, Gojuon.Instance)
             : Dictionary.GetMainEntries(node.Language!, node.MainLanguage!, node.Title);
 
     private static string SortKey(MainEntry entry) => Gojuon.SortText(entry.Word, entry.Reading);
+
+    private static string SortKey(WordEntry entry) => Gojuon.SortText(entry.Word, entry.Reading);
 
     /// <summary>Fills the list for the selected node and selects the first row.</summary>
     private void LoadList()

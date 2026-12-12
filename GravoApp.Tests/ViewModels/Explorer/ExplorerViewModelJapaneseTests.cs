@@ -133,4 +133,60 @@ public class ExplorerViewModelJapaneseTests
         fixture.Style.Should().Be(ListStyle.WordEntry);
         fixture.Rows.Select(r => r.Word).Should().Equal("の", "飲む");
     }
+
+    /// <summary>
+    /// Ensures that a word whose main entry sorts under another kana is still listed under its own kana and that
+    /// the kana node expands to that main entry, so the node list and the expansion show the same content
+    /// (です under て, its main entry だ under た).
+    /// </summary>
+    [Test]
+    public void ExpandBaseKana_WordWithMainEntryUnderAnotherKana_ExpandsToTheMainEntry()
+    {
+        _voc.AddWord("だ", "japanese", "です", "sein");
+        var fixture = Create();
+
+        var te = Node(fixture, Dictionary, "german", "japanese", "て");
+        te.Children.Select(n => n.Title).Should().Equal("だ");
+
+        fixture.SelectedNode = te;
+        fixture.Rows.Select(r => r.Word).Should().Equal("です");
+
+        var ta = Node(fixture, Dictionary, "german", "japanese", "た");
+        ta.Children.Select(n => n.Title).Should().Contain("だ");
+    }
+
+    /// <summary>
+    /// Ensures that a katakana word falls under the base kana of its first kana (ド has the dakuten of と, so
+    /// ドイツ belongs under と), in the node list and in the expansion, also when its main entry is a kanji
+    /// without reading.
+    /// </summary>
+    [Test]
+    public void ExpandBaseKana_KatakanaWord_ListsItsMainEntryUnderTheBaseKana()
+    {
+        _voc.AddWord("独", "japanese", "ドイツ", "Deutschland");
+        var fixture = Create();
+
+        var to = Node(fixture, Dictionary, "german", "japanese", "と");
+        to.Children.Select(n => n.Title).Should().Equal("独");
+
+        fixture.SelectedNode = to;
+        fixture.Rows.Select(r => r.Word).Should().Equal("ドイツ");
+    }
+
+    /// <summary>
+    /// Ensures that words with the same pronunciation sort hiragana before katakana, in the expansion and in the
+    /// node list (あい before アイ).
+    /// </summary>
+    [Test]
+    public void ExpandBaseKana_SamePronunciation_SortsHiraganaBeforeKatakana()
+    {
+        _voc.AddWord("アイ", "japanese", "アイ", "Liebe (Katakana)");
+        var fixture = Create();
+
+        var a = Node(fixture, Dictionary, "german", "japanese", "あ");
+        a.Children.Select(n => n.Title).Should().Equal("あい", "アイ");
+
+        fixture.SelectedNode = a;
+        fixture.Rows.Select(r => r.Word).Should().Equal("あい", "アイ");
+    }
 }
