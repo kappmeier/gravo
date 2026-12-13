@@ -42,11 +42,13 @@ Public Module KanaRomaji
         {"ā", "aa"}, {"ī", "ii"}, {"ū", "uu"}, {"ē", "ee"}, {"ō", "oo"}
     }
 
+    '''<summary>The longest romaji syllable, used as the greedy match limit. Syllables already maps "n" -> ん.</summary>
+    Private ReadOnly MaxSyllableLength As Integer = Syllables.Keys.Max(Function(k) k.Length)
+
     Sub New()
         For Each kv In Syllables
             KanaToRomajiMap(kv.Value) = kv.Key
         Next
-        KanaToRomajiMap("ん") = "n"
     End Sub
 
     ''' <summary>
@@ -99,7 +101,7 @@ Public Module KanaRomaji
 
     Private Function ConsumeSyllableAt(input As String, pos As Integer, result As StringBuilder,
                                       mode As RomajiMode) As Integer
-        Dim maxLen = Math.Min(4, input.Length - pos)
+        Dim maxLen = Math.Min(MaxSyllableLength, input.Length - pos)
         For len As Integer = maxLen To 1 Step -1
             Dim consumed = TryMatchAt(input, pos, len, result, mode)
             If consumed > 0 Then Return consumed
