@@ -627,7 +627,7 @@ public sealed partial class ExplorerViewModel : ViewModelBase
     /// their base kana.
     /// </remarks>
     private List<ExplorerNode> LanguageChildren(ExplorerNode node) =>
-        Gojuon.IsJapaneseLanguage(node.Title) ? KanaChildren(node) : LetterChildren(node);
+        Languages.IsJapanese(node.Title) ? KanaChildren(node) : LetterChildren(node);
 
     private List<ExplorerNode> LetterChildren(ExplorerNode node) =>
         Letters.Select(letter => CreateNode(NodeKind.Letter, letter, node,
@@ -662,7 +662,7 @@ public sealed partial class ExplorerViewModel : ViewModelBase
             .Select(word => CreateNode(NodeKind.MainEntry, word, node)).ToList();
 
     private IEnumerable<MainEntry> MainEntriesOf(ExplorerNode node) =>
-        Gojuon.IsJapaneseLanguage(node.Language!)
+        Languages.IsJapanese(node.Language!)
             ? Dictionary.GetMainEntries(node.Language!, node.MainLanguage!)
                 .Where(entry => Gojuon.BaseKanaOf(SortKey(entry)) == node.Title)
                 .Union(Dictionary.GetWords(node.Language!, node.MainLanguage!)
@@ -712,7 +712,7 @@ public sealed partial class ExplorerViewModel : ViewModelBase
             case NodeKind.Language:
                 Style = ListStyle.Language;
                 var languageEntries = Dictionary.GetMainEntries(node.Title, node.MainLanguage!);
-                if (Gojuon.IsJapaneseLanguage(node.Title))
+                if (Languages.IsJapanese(node.Title))
                 {
                     languageEntries = languageEntries
                         .OrderBy(entry => Gojuon.SortText(entry.Word, entry.Reading), Gojuon.Instance).ToList();
@@ -724,7 +724,7 @@ public sealed partial class ExplorerViewModel : ViewModelBase
                 break;
             case NodeKind.Letter:
                 Style = ListStyle.WordEntry;
-                if (Gojuon.IsJapaneseLanguage(node.Language!))
+                if (Languages.IsJapanese(node.Language!))
                 {
                     AddWordRows(Dictionary.GetWords(node.Language!, node.MainLanguage!)
                         .Where(entry => Gojuon.BaseKanaOf(Gojuon.SortText(entry.Word, entry.Reading)) == node.Title)
