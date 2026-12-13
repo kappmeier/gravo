@@ -24,18 +24,11 @@ Public Class KanaInputProcessor
         If caret < 0 Then caret = 0
         If caret > combined.Length Then caret = combined.Length
         Dim inserted = combined.Substring(0, caret) & input & combined.Substring(caret)
-        Dim split = 0
-        While split < inserted.Length AndAlso IsKana(inserted(split))
-            split += 1
-        End While
-        Dim pendingBefore = inserted.Substring(split)
-        Dim result = KanaRomaji.RomajiToKana(pendingBefore, KanaRomaji.RomajiMode.Ime)
-        _committed = inserted.Substring(0, split) & result.Kana
+        Dim split = SplitKana(inserted)
+        Dim result = KanaRomaji.RomajiToKana(split.Tail, KanaRomaji.RomajiMode.Ime)
+        _committed = split.Kana & result.Kana
         _pending = result.Remaining
-        Dim pendingBeforeCaret = caret - split
-        Dim consumedTotal = pendingBefore.Length - result.Remaining.Length
-        ' Caret lands after the inserted text: split + converted kana, then the unconsumed pending + raw input chars
-        Dim newCaret = split + result.Kana.Length + (pendingBeforeCaret - consumedTotal) + input.Length
+        Dim newCaret = CaretAfterInsert(split, caret, result, input.Length)
         Return (_committed & _pending, newCaret)
     End Function
 
@@ -73,17 +66,31 @@ Public Class KanaInputProcessor
         If start >= [end] Then Return (combined, start)
         Dim remaining = combined.Substring(0, start) & combined.Substring([end])
         ' Re-split: leading kana stays committed, trailing ASCII romaji becomes the pending buffer
-        Dim split = 0
-        While split < remaining.Length AndAlso IsKana(remaining(split))
-            split += 1
-        End While
-        _committed = remaining.Substring(0, split)
-        _pending = remaining.Substring(split)
+        Dim split = SplitKana(remaining)
+        _committed = split.Kana
+        _pending = split.Tail
         Return (_committed & _pending, start)
     End Function
 
-    Private Shared Function IsKana(c As Char) As Boolean
-        Return KanaText.IsKana(c)
+    ''' <summary>Splits text into the leading kana (committed part) and the remaining romaji (pending part).</summary>
+    Private Shared Function SplitKana(ByVal text As String) As (Kana As String, Tail As String)
+        Dim split = 0
+        While split < text.Length AndAlso KanaText.IsKana(text(split))
+            split += 1
+        End While
+        Return (text.Substring(0, split), text.Substring(split))
+    End Function
+
+    ''' <summary>
+    ''' Computes the caret position after an insertion. It is located at the split point plus the converted kana, then
+    ''' the unconsumed pending characters before the caret. Last follows the raw inserted input.
+    ''' </summary>
+    Private Shared Function CaretAfterInsert(ByVal split As (Kana As String, Tail As String), ByVal caret As Integer,
+                                             ByVal result As (Kana As String, Remaining As String),
+                                             ByVal inputLength As Integer) As Integer
+        Dim pendingBeforeCaret = caret - split.Kana.Length
+        Dim consumedTotal = split.Tail.Length - result.Remaining.Length
+        Return split.Kana.Length + result.Kana.Length + (pendingBeforeCaret - consumedTotal) + inputLength
     End Function
 
     ''' <summary>Sets the text directly (paste/IME). Passes through unchanged.</summary>
