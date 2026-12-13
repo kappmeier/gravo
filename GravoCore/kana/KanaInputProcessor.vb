@@ -83,8 +83,7 @@ Public Class KanaInputProcessor
     End Function
 
     Private Shared Function IsKana(c As Char) As Boolean
-        Dim code = AscW(c)
-        Return (code >= &H3040 AndAlso code <= &H309F) OrElse (code >= &H30A0 AndAlso code <= &H30FF)
+        Return KanaText.IsKana(c)
     End Function
 
     ''' <summary>Sets the text directly (paste/IME). Passes through unchanged.</summary>
