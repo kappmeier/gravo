@@ -76,8 +76,12 @@ Public Class Gojuon
         Return If(String.IsNullOrWhiteSpace(reading), word, reading)
     End Function
 
-    ''' <summary>Returns the base kana (one of the 46 gojūon table entries) the <paramref name="text"/> starts with.</summary>
-    ''' <remarks>Dakuten, handakuten, small kana and katakana map to their base kana, so が belongs to か and ア to あ.</remarks>
+    ''' <summary>
+    ''' Returns the base kana (one of the 46 gojūon table entries) the <paramref name="text"/> starts with.
+    ''' </summary>
+    ''' <remarks>
+    ''' Dakuten, handakuten, small kana and katakana map to their base kana, so が belongs to か and ア to あ.
+    ''' </remarks>
     ''' <returns>The base kana, or <c>Nothing</c> when the text does not start with a kana.</returns>
     Public Shared Function BaseKanaOf(ByVal text As String) As String
         If String.IsNullOrEmpty(text) Then
@@ -116,7 +120,7 @@ Public Class Gojuon
         Return String.CompareOrdinal(x, y)
     End Function
 
-    ''' <summary>Returns the sort key of a character. A chōonpu repeats the vowel of the previous kana.</summary>
+    ''' <summary>Returns the sort key of a character. A chōonpu (ー) repeats the vowel of the previous kana.</summary>
     Private Shared Function KeyOf(ByVal kana As Char, ByVal previous As SortKey?) As SortKey
         If kana = "ー"c Then
             If previous.HasValue AndAlso previous.Value.Row < UnknownRow Then
