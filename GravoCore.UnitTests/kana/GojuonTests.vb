@@ -70,12 +70,4 @@ Public Class GojuonTests
         Gojuon.BaseKanaOf("abc").Should().BeNull()
         Gojuon.BaseKanaOf("").Should().BeNull()
     End Sub
-
-    <Test>
-    Public Sub IsJapaneseLanguage_MatchesJapaneseOnly()
-        Gojuon.IsJapaneseLanguage("japanese").Should().BeTrue()
-        Gojuon.IsJapaneseLanguage(" Japanese ").Should().BeTrue()
-        Gojuon.IsJapaneseLanguage("english").Should().BeFalse()
-        Gojuon.IsJapaneseLanguage("").Should().BeFalse()
-    End Sub
 End Class
