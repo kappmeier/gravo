@@ -715,7 +715,7 @@ public sealed partial class ExplorerViewModel : ViewModelBase
                 if (Languages.IsJapanese(node.Title))
                 {
                     languageEntries = languageEntries
-                        .OrderBy(entry => Gojuon.SortText(entry.Word, entry.Reading), Gojuon.Instance).ToList();
+                        .OrderBy(SortKey, Gojuon.Instance).ToList();
                 }
                 foreach (var entry in languageEntries)
                 {
@@ -727,8 +727,8 @@ public sealed partial class ExplorerViewModel : ViewModelBase
                 if (Languages.IsJapanese(node.Language!))
                 {
                     AddWordRows(Dictionary.GetWords(node.Language!, node.MainLanguage!)
-                        .Where(entry => Gojuon.BaseKanaOf(Gojuon.SortText(entry.Word, entry.Reading)) == node.Title)
-                        .OrderBy(entry => Gojuon.SortText(entry.Word, entry.Reading), Gojuon.Instance));
+                        .Where(entry => Gojuon.BaseKanaOf(SortKey(entry)) == node.Title)
+                        .OrderBy(SortKey, Gojuon.Instance));
                 }
                 else
                 {
