@@ -27,15 +27,36 @@ We implement a `Gojuon` string comparer in `GravoCore` and use it in the explore
 named "japanese" (case-insensitive). The sort key of a word is its kana reading when set, otherwise
 the word itself (`Gojuon.SortText`), so kanji entries sort under their reading.
 
-The comparer encodes the gojūon rows with these special rules:
+The comparer encodes the gojūon ordering in two passes over the kana of both words.
 
-1. For the same base kana the plain form comes first, then dakuten (゛), then handakuten (゜).
-2. Small kana (sokuon (っ), yōon (ゃ, ゅ, ょ) and the small vowels) sort directly after their large
-   counterpart.
-3. The chōonpu (ー) repeats the previous vowel, so katakana long vowels sort like the doubled
-   hiragana vowel.
-4. Hiragana sorts before katakana of the same pronunciation.
-5. Characters outside the kana tables (kanji, Latin) sort after all kana by code point.
+### Pass 1: gojūon position
+
+The words are compared kana by kana by their position in the gojūon table. The iteration order is
+per row (vowels (あ-row) and か, さ, た, な, は, ま, や, ら, わ rows) per column (あ, い, う, え, お). The last
+kana is ん.
+
+1. Small kana (sokuon (っ), yōon (ゃ, ゅ, ょ) and the small vowels) count equal as their large
+   counterparts, so きゃ is compared as the two kana き and や.
+2. The chōonpu (ー) counts as the preceeding vowel, so katakana long vowels sort like doubled
+   hiragana vowels.
+3. Characters outside the kana table (kanji, Latin) sort after all kana by code point.
+4. Shorter words come first: き and ぎ are single kana, so both sort before きゃ which counts as two.
+
+### Pass 2: tie breaking
+
+Pass 2 is only applied when pass 1 found no difference, i.e. the words have the same length with
+all kana having the same table position.
+
+The kana are compared again one by one according to these rules:
+
+1. For the same base kana the plain form comes first, then dakuten (゛), then handakuten (゜), so き
+   sorts before ぎ and は before ば before ぱ.
+2. Large before small, so つ sorts before っ and きや before きゃ.
+3. Hiragana sorts before katakana of the same pronunciation.
+
+**Examples**: `き < ぎ < きゃ`, because pass 1 puts both single-kana words before the two-kana `きゃ`
+and pass 2 orders `き` before `ぎ`. `まつ < まったく < まつば < まとう`, because `っ` counts as `つ` in pass 1,
+which makes `まつ` a prefix of `まったく`, and `た` (た row) sorts before `ば` (は row).
 
 In the explorer, the letter level of a Japanese language shows the 46 base kana of the gojūon table
 (あいうえお かきくけこ … わを ん) instead of A–Z. Dakuten, handakuten, small kana and katakana entries fall
