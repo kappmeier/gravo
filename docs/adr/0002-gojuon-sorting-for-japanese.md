@@ -24,8 +24,12 @@ finally ん
 ## Decision
 
 We implement a `Gojuon` string comparer in `GravoCore` and use it in the explorer for languages
-named "japanese" (case-insensitive). The sort key of a word is its kana reading when set, otherwise
-the word itself (`Gojuon.SortText`), so kanji entries sort under their reading.
+named "japanese" (case-insensitive, whitespace allowed). The sort key of a word is its kana
+reading when set, otherwise the word itself (`Gojuon.SortText`), so kanji entries sort under their
+reading.
+
+This language check based on the name "japanese" is in line with ADR 0001. A later extension may
+add support for other means to indicate the Japanese language.
 
 The comparer encodes the gojūon ordering in two passes over the kana of both words.
 
@@ -62,14 +66,19 @@ In the explorer, the letter level of a Japanese language shows the 46 base kana 
 (あいうえお かきくけこ … わを ん) instead of A–Z. Dakuten, handakuten, small kana and katakana entries fall
 under their base kana (が under か, ア under あ).
 
+The outdated kana (e.g., ゐ (wi), ゑ (we)) are mostly used in classical literatute and nod strictly
+necessary for a vocabulary training. They are not officially included in the gojūon table and their
+implementation can be omitted. If that is the case, they are handled as characters outside the kana
+table, sorting after all standard kana.
+
 ## Consequences
 
-### **Positive:**
+### Positive:
 
 - one tested implementation of the ordering, reusable by the app and a future CLI
 - Japanese words appear in the expected dictionary order in the explorer
 
-### **Negative / risks:**
+### Negative / risks:
 
 - words that start with kanji or Latin letters have no gojūon position and land after all kana
   entries
