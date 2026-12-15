@@ -1,6 +1,6 @@
 # ADR-0002 Gojūon sorting for Japanese in the explorer
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-09
 
 ## Context & problem
