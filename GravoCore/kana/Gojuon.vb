@@ -4,12 +4,21 @@
 ''' </summary>
 ''' <remarks>
 ''' <para>
-''' For the same base kana the plain form comes first, then the dakuten (゛), and last the
-''' handakuten (゜). Small kana (sokuon (っ), yōon (ゃ, ゅ, ょ) and the small vowels) sort right after
-''' their large counterpart. The chōonpu (ー) repeats the previous vowel, so a katakana long vowel
-''' sorts like the doubled hiragana vowel. Hiragana sorts before katakana with the same
-''' pronunciation. Characters outside the kana tables (kanji, Latin letters) sort after all kana by
-''' their code point.
+''' Comparison runs in 2 passes, the first looks at the position in the table of each kana. If this
+''' finds no difference, the second pass is used to break the tie.
+''' </para>
+''' <para>
+''' Pass 1 compares the gojūon position of each kana (per row, then column). Small kana (sokuon (っ),
+''' yōon (ゃ, ゅ, ょ) and the small vowels) count as their large counterpart, so きゃ is compared as the
+''' two kana き and や. The chōonpu (ー) repeats the vowel of the previous kana, so a katakana long
+''' vowel sorts equal to a doubled hiragana vowel. Characters outside the kana tables (kanji, Latin
+''' letters) sort after all kana by code point. Shorter word comes first, so き and ぎ both sort before
+''' きゃ.
+''' </para>
+''' <para>
+''' Pass 2 compares again one by one. First by voicing: plain kana before dakuten (゛), then handakuten (゜),
+''' so き comes before ぎ and は before ば before ぱ. Second differentiates by size: large before small,
+''' so つ comes before っ and きや before きゃ. Finally by script: hiragana before katakana.
 ''' </para>
 ''' </remarks>
 Public Class Gojuon
@@ -101,23 +110,61 @@ Public Class Gojuon
         If y Is Nothing Then
             Return 1
         End If
-        Dim previousX As SortKey? = Nothing
-        Dim previousY As SortKey? = Nothing
-        Dim length = Math.Min(x.Length, y.Length)
+        Dim keysX = KeysOf(x)
+        Dim keysY = KeysOf(y)
+        Dim result = ComparePass1(keysX, keysY)
+        If result <> 0 Then
+            Return result
+        End If
+        result = ComparePass2(keysX, keysY)
+        If result <> 0 Then
+            Return result
+        End If
+        Return String.CompareOrdinal(x, y)
+    End Function
+
+    ''' <summary>
+    ''' Implementation of the gojūon ordering pass 1: compares the gojūon position of each kana. A shorter word comes
+    ''' first. Returns 0 only when both words have the same length and every kana has the same position.
+    ''' </summary>
+    Private Shared Function ComparePass1(ByVal keysX As SortKey(), ByVal keysY As SortKey()) As Integer
+        Dim length = Math.Min(keysX.Length, keysY.Length)
         For i As Integer = 0 To length - 1
-            Dim keyX = KeyOf(x(i), previousX)
-            Dim keyY = KeyOf(y(i), previousY)
-            Dim result = keyX.CompareTo(keyY)
+            Dim result = keysX(i).ComparePosition(keysY(i))
             If result <> 0 Then
                 Return result
             End If
-            previousX = keyX
-            previousY = keyY
         Next
-        If x.Length <> y.Length Then
-            Return If(x.Length < y.Length, -1, 1)
-        End If
-        Return String.CompareOrdinal(x, y)
+        Return keysX.Length.CompareTo(keysY.Length)
+    End Function
+
+    ''' <summary>
+    ''' Implementation of the gojūon ordering pass 2: runs only when pass 1 found no difference. Compares voicing,
+    ''' then size, then script of each kana.
+    ''' </summary>
+    Private Shared Function ComparePass2(ByVal keysX As SortKey(), ByVal keysY As SortKey()) As Integer
+        For i As Integer = 0 To keysX.Length - 1
+            Dim result = keysX(i).CompareVariant(keysY(i))
+            If result <> 0 Then
+                Return result
+            End If
+        Next
+        Return 0
+    End Function
+
+    ''' <summary>
+    ''' Returns the sort key of every character. Keeps track of the previous key to handle the chōonpu (ー) behavior to
+    ''' count as the previous vowel.
+    ''' </summary>
+    Private Shared Function KeysOf(ByVal text As String) As SortKey()
+        Dim keys(text.Length - 1) As SortKey
+        Dim previous As SortKey? = Nothing
+        For i As Integer = 0 To text.Length - 1
+            Dim key = KeyOf(text(i), previous)
+            keys(i) = key
+            previous = key
+        Next
+        Return keys
     End Function
 
     ''' <summary>Returns the sort key of a character. A chōonpu (ー) repeats the vowel of the previous kana.</summary>
@@ -160,11 +207,27 @@ Public Class Gojuon
         End Sub
 
         Public Function CompareTo(ByVal other As SortKey) As Integer Implements IComparable(Of SortKey).CompareTo
+            Dim result = ComparePosition(other)
+            If result <> 0 Then Return result
+            Return CompareVariant(other)
+        End Function
+
+        ''' <summary>
+        ''' Compares according to the rules of gojūon ordering pass 1: considers only the gojūon position, row first,
+        ''' then column.
+        ''' </summary>
+        Public Function ComparePosition(ByVal other As SortKey) As Integer
             Dim result = Row.CompareTo(other.Row)
             If result <> 0 Then Return result
-            result = Column.CompareTo(other.Column)
-            If result <> 0 Then Return result
-            result = Voicing.CompareTo(other.Voicing)
+            Return Column.CompareTo(other.Column)
+        End Function
+
+        ''' <summary>
+        ''' Compares according to the rules of gojūon ordering pass 2: tie breaking by comparing the variant of kana
+        ''' position. First voicing, then size, then script.
+        ''' </summary>
+        Public Function CompareVariant(ByVal other As SortKey) As Integer
+            Dim result = Voicing.CompareTo(other.Voicing)
             If result <> 0 Then Return result
             result = Small.CompareTo(other.Small)
             If result <> 0 Then Return result

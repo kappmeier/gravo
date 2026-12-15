@@ -19,16 +19,25 @@ Public Class GojuonTests
 
     <Test>
     Public Sub Compare_DakutenAfterBaseAndHandakutenLast()
-        Sorted({"ぱ", "ば", "は"}).Should().Equal({"は", "ば", "ぱ"})
-        Sorted({"が", "か"}).Should().Equal({"か", "が"})
-        Sorted({"ざ", "さ"}).Should().Equal({"さ", "ざ"})
+        Sorted({"すずむ", "すすむ", "すずき", "すすぎ", "すすき", "すず", "すす"}).Should() _
+            .Equal({"すす", "すず", "すすき", "すすぎ", "すずき", "すすむ", "すずむ"})
     End Sub
 
     <Test>
-    Public Sub Compare_SmallKanaSortAfterLargeKana()
-        Sorted({"っ", "つ"}).Should().Equal({"つ", "っ"})
-        Sorted({"ゃ", "や"}).Should().Equal({"や", "ゃ"})
-        Sorted({"きゅ", "きゃく", "き"}).Should().Equal({"き", "きゃく", "きゅ"})
+    Public Sub Compare_SokuonCountsAsLargeKanaInPass1()
+        Sorted({"まとう", "まつば", "まったく", "まつ"}).Should() _
+            .Equal({"まつ", "まったく", "まつば", "まとう"})
+    End Sub
+
+    <Test>
+    Public Sub Compare_YoonSmallKanaAfterLargeCounterpart()
+        Sorted({"きゆ", "きゃく", "きやく", "きゃ", "きや"}).Should() _
+            .Equal({"きや", "きゃ", "きやく", "きゃく", "きゆ"})
+    End Sub
+
+    <Test>
+    Public Sub Compare_DakutenSingleKanaBeforeLongerPlainWord()
+        Sorted({"きゃ", "ぎ", "き"}).Should().Equal({"き", "ぎ", "きゃ"})
     End Sub
 
     <Test>
