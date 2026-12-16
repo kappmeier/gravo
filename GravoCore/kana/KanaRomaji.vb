@@ -42,11 +42,13 @@ Public Module KanaRomaji
         {"ā", "aa"}, {"ī", "ii"}, {"ū", "uu"}, {"ē", "ee"}, {"ō", "oo"}
     }
 
+    '''<summary>The longest romaji syllable, used as the greedy match limit. Syllables already maps "n" -> ん.</summary>
+    Private ReadOnly MaxSyllableLength As Integer = Syllables.Keys.Max(Function(k) k.Length)
+
     Sub New()
         For Each kv In Syllables
             KanaToRomajiMap(kv.Value) = kv.Key
         Next
-        KanaToRomajiMap("ん") = "n"
     End Sub
 
     ''' <summary>
@@ -99,7 +101,7 @@ Public Module KanaRomaji
 
     Private Function ConsumeSyllableAt(input As String, pos As Integer, result As StringBuilder,
                                       mode As RomajiMode) As Integer
-        Dim maxLen = Math.Min(4, input.Length - pos)
+        Dim maxLen = Math.Min(MaxSyllableLength, input.Length - pos)
         For len As Integer = maxLen To 1 Step -1
             Dim consumed = TryMatchAt(input, pos, len, result, mode)
             If consumed > 0 Then Return consumed
@@ -197,7 +199,7 @@ Public Module KanaRomaji
     Public Function KanaToRomaji(kana As String) As String
         If String.IsNullOrEmpty(kana) Then Return ""
 
-        Dim normalized = NormalizeKatakanaToHiragana(kana)
+        Dim normalized = KanaText.ToHiragana(kana)
         Dim result = New StringBuilder()
         Dim i = 0
         Dim lastVowel = ""
@@ -242,37 +244,11 @@ Public Module KanaRomaji
     ''' </summary>
     Public Function CanonicalForm(text As String) As String
         If String.IsNullOrEmpty(text) Then Return ""
-        If ContainsKana(text) Then
+        If KanaText.ContainsKana(text) Then
             Return KanaToRomaji(text).ToLowerInvariant()
         End If
         Dim converted = RomajiToKana(text)
         Return (KanaToRomaji(converted.Kana) & converted.Remaining).ToLowerInvariant()
-    End Function
-
-    Private Function ContainsKana(text As String) As Boolean
-        For Each c In text
-            Dim code = AscW(c)
-            If (code >= &H3040 AndAlso code <= &H309F) OrElse (code >= &H30A0 AndAlso code <= &H30FF) Then
-                Return True
-            End If
-        Next
-        Return False
-    End Function
-
-    Private Function NormalizeKatakanaToHiragana(text As String) As String
-        Dim sb = New StringBuilder(text.Length)
-        For Each c In text
-            Dim code = AscW(c)
-            ' U+30FC (prolonged sound mark ー) is shared between the scripts, keep it
-            If code = &H30FC Then
-                sb.Append(c)
-            ElseIf code >= &H30A0 AndAlso code <= &H30FF Then
-                sb.Append(ChrW(code - &H60))
-            Else
-                sb.Append(c)
-            End If
-        Next
-        Return sb.ToString()
     End Function
 
     ''' <summary>

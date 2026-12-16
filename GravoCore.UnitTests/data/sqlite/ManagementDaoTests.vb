@@ -79,6 +79,7 @@ Public Class ManagementDaoTests
         _managementDao.IsSchemaUpdateComplex(ManagementDao.DB_VERSION_1_6).Should.BeTrue()
         _managementDao.IsSchemaUpdateComplex(ManagementDao.DB_VERSION_1_7).Should.BeFalse()
         _managementDao.IsSchemaUpdateComplex(ManagementDao.DB_VERSION_2_0).Should.BeFalse()
+        _managementDao.IsSchemaUpdateComplex(ManagementDao.DB_VERSION_2_1).Should.BeFalse()
     End Sub
 
     <Test>
@@ -147,11 +148,11 @@ Public Class ManagementDaoTests
         mockDbDataReader.SetupSequence(Function(x) x.Read()).Returns(True).Returns(False)
 
         mockedDb.Setup(Function(x) x.SecureGetString(0)) _
-            .Returns(ManagementDao.DB_VERSION_2_0.Major & "." & ManagementDao.DB_VERSION_2_0.Minor)
+            .Returns(ManagementDao.DB_VERSION_2_1.Major & "." & ManagementDao.DB_VERSION_2_1.Minor)
         mockedDb.Setup(Function(x) x.SecureGetDateTime(1)) _
-            .Returns(ManagementDao.DB_VERSION_2_0.Introduction)
+            .Returns(ManagementDao.DB_VERSION_2_1.Introduction)
         mockedDb.Setup(Function(x) x.SecureGetString(2)) _
-            .Returns(ManagementDao.DB_VERSION_2_0.Description)
+            .Returns(ManagementDao.DB_VERSION_2_1.Description)
 
         mockDbDataReader.Setup(Sub(x) x.Close())
 
@@ -178,7 +179,7 @@ Public Class ManagementDaoTests
 
         AssertTableExists(testDb, "DBVersion")
 
-        fixture.GetCurrentSchemaVersion.Should.Be(ManagementDao.DB_VERSION_2_0)
+        fixture.GetCurrentSchemaVersion.Should.Be(ManagementDao.DB_VERSION_2_1)
         fixture.IsSchemaVersionUpToDate().Should.BeTrue()
         testDb.Close()
     End Sub
@@ -190,7 +191,7 @@ Public Class ManagementDaoTests
 
     <Test>
     Public Sub Latest_Returns_LatestSchemaVersion()
-        _managementDao.LatestSchemaVersion.Should.Be(ManagementDao.DB_VERSION_2_0)
+        _managementDao.LatestSchemaVersion.Should.Be(ManagementDao.DB_VERSION_2_1)
     End Sub
 
     <Test>
@@ -225,11 +226,11 @@ Public Class ManagementDaoTests
 
         testDb.ExecuteNonQuery("
             UPDATE [DBVersion]
-               SET [Description] = 'Some alternative description for the introduction of Japanese kana readings'
-             WHERE [Version] = '2.00'
+               SET [Description] = 'Some alternative description for the main index'
+             WHERE [Version] = '2.01'
         ", Array.Empty(Of Object)())
 
-        fixture.GetCurrentSchemaVersion.Should().Be(ManagementDao.DB_VERSION_2_0)
+        fixture.GetCurrentSchemaVersion.Should().Be(ManagementDao.DB_VERSION_2_1)
         fixture.IsSchemaVersionUpToDate().Should.BeTrue()
         fixture.GetNextSchemaVersion.Should().BeNull()
         fixture.UpdateDatabaseSchemaVersion()
@@ -637,7 +638,7 @@ Public Class ManagementDaoTests
         fixture.UpdateDatabaseSchemaVersion()
 
         fixture.IsSchemaVersionUpToDate().Should.BeTrue()
-        fixture.GetCurrentSchemaVersion.Should.Be(ManagementDao.DB_VERSION_2_0)
+        fixture.GetCurrentSchemaVersion.Should.Be(ManagementDao.DB_VERSION_2_1)
 
         Dim columns As New List(Of String)
         testDb.ExecuteReader("PRAGMA table_info([DictionaryWords])")
@@ -651,6 +652,34 @@ Public Class ManagementDaoTests
         testDb.DBCursor.Read()
         testDb.SecureGetString(0).Should().Be("食べる")
         testDb.SecureGetString(1).Should().Be("")
+        testDb.DBCursor.Close()
+        testDb.Close()
+    End Sub
+
+    ''' <summary>
+    ''' Tests that the update to 2.1 creates the index on DictionaryWords.MainIndex.
+    ''' </summary>
+    <Test>
+    Public Sub UpdateVersion_From2_0_AddsMainIndexIndex()
+        Dim testDb As IDataBaseOperation = PropertiesDaoTests.CreateEmptyTestDb()
+        Dim fixture = New ManagementDao(testDb)
+        fixture.Initialize()
+
+        ' walk the update chain up to 2.0
+        For i As Integer = 1 To 8
+            fixture.UpdateDatabaseSingle()
+        Next
+        fixture.GetCurrentSchemaVersion.Should().Be(ManagementDao.DB_VERSION_2_0)
+
+        fixture.UpdateDatabaseSingle()
+        fixture.GetCurrentSchemaVersion.Should().Be(ManagementDao.DB_VERSION_2_1)
+
+        testDb.ExecuteReader("
+            SELECT [name]
+              FROM [sqlite_master]
+             WHERE [type] = 'index' AND [name] = 'MainIndex'
+        ")
+        testDb.DBCursor.Read().Should().BeTrue()
         testDb.DBCursor.Close()
         testDb.Close()
     End Sub

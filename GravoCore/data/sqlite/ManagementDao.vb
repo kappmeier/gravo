@@ -24,6 +24,8 @@ Public Class ManagementDao
         = New DbSchemaVersion(1, 7, New Date(2007, 5, 29), "Group features update and WordTypes")
     Public Shared ReadOnly DB_VERSION_2_0 As DbSchemaVersion _
         = New DbSchemaVersion(2, 0, New Date(2026, 11, 24), "Alternative readings, e.g. Japanese kana.")
+    Public Shared ReadOnly DB_VERSION_2_1 As DbSchemaVersion _
+        = New DbSchemaVersion(2, 1, New Date(2026, 12, 12), "Index on DictionaryWords.MainIndex")
 
     Public ReadOnly ComplexVersionUpdates As HashSet(Of DbSchemaVersion) _
         = New HashSet(Of DbSchemaVersion) From {DB_VERSION_1_6, DB_VERSION_1_4}
@@ -37,7 +39,8 @@ Public Class ManagementDao
         DB_VERSION_1_5,
         DB_VERSION_1_6,
         DB_VERSION_1_7,
-        DB_VERSION_2_0
+        DB_VERSION_2_0,
+        DB_VERSION_2_1
      }
 
     Private updateFunctions As New Dictionary(Of DbSchemaVersion, Action) From {
@@ -48,7 +51,8 @@ Public Class ManagementDao
         {DB_VERSION_1_4, Sub() UpdateTo1_5()},
         {DB_VERSION_1_5, Sub() UpdateTo1_6()},
         {DB_VERSION_1_6, Sub() UpdateTo1_7()},
-        {DB_VERSION_1_7, Sub() UpdateTo2_0()}
+        {DB_VERSION_1_7, Sub() UpdateTo2_0()},
+        {DB_VERSION_2_0, Sub() UpdateTo2_1()}
     }
 
     Sub New(ByVal db As IDataBaseOperation)
@@ -498,6 +502,18 @@ Public Class ManagementDao
               ADD COLUMN [Reading] TEXT(80);
         ")
         UpdateToVersion(DB_VERSION_2_0)
+    End Sub
+
+    ''' <summary>
+    ''' Adds an index on DictionaryWords.MainIndex. Speeds up per-main-entry lookups (e.g. word queries by MainIndex)
+    ''' by using the index seek instead of a full table scan.
+    ''' </summary>
+    Private Sub UpdateTo2_1()
+        SimpleUpdateCommand("
+            CREATE INDEX [MainIndex]
+                ON DictionaryWords ([MainIndex])
+        ")
+        UpdateToVersion(DB_VERSION_2_1)
     End Sub
 
     ''' <summary>
