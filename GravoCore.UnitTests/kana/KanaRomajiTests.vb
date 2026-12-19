@@ -220,6 +220,18 @@ Public Class KanaRomajiTests
     End Sub
 
     <Test>
+    Public Sub CanonicalForm_KatakanaWord_Equals_HiraganaWord()
+        KanaRomaji.CanonicalForm("カタカナ").Should().Be(KanaRomaji.CanonicalForm("かたかな"))
+    End Sub
+
+    <Test>
+    Public Sub CanonicalForm_DashInput_Equals_KatakanaLongVowel()
+        KanaRomaji.CanonicalForm("ke-ki").Should().Be("keeki")
+        KanaRomaji.CanonicalForm("ke-ki").Should().Be(KanaRomaji.CanonicalForm("ケーキ"))
+        KanaRomaji.CanonicalForm("ke-ki").Should().Be(KanaRomaji.CanonicalForm("keeki"))
+    End Sub
+
+    <Test>
     Public Sub CanonicalForm_Empty_ReturnsEmpty()
         KanaRomaji.CanonicalForm("").Should().Be("")
     End Sub
@@ -266,8 +278,53 @@ Public Class KanaRomajiTests
         KanaRomaji.RomajiToKana("ka", KanaRomaji.RomajiMode.Ime).Kana.Should().Be("か")
     End Sub
 
+
     <Test>
-    Public Sub CanonicalForm_KatakanaWord_Equals_HiraganaWord()
-        KanaRomaji.CanonicalForm("カタカナ").Should().Be(KanaRomaji.CanonicalForm("かたかな"))
+    Public Sub RomajiToKana_Dash_ReturnsChoonpu()
+        Dim result = KanaRomaji.RomajiToKana("-")
+        result.Kana.Should().Be("ー")
+        result.Remaining.Should().Be("")
+    End Sub
+
+    <Test>
+    Public Sub RomajiToKana_DashBetweenSyllables_ReturnsChoonpu()
+        Dim result = KanaRomaji.RomajiToKana("ke-ki")
+        result.Kana.Should().Be("けーき")
+        result.Remaining.Should().Be("")
+    End Sub
+
+    <Test>
+    Public Sub RomajiToKana_Dash_KatakanaScript_ReturnsChoonpu()
+        Dim result = KanaRomaji.RomajiToKana("ke-ki", KanaRomaji.RomajiMode.Standard, KanaScript.Katakana)
+        result.Kana.Should().Be("ケーキ")
+        result.Remaining.Should().Be("")
+    End Sub
+
+    <Test>
+    Public Sub RomajiToKana_Dash_IMEMode_ConvertsAfterSyllable()
+        Dim result = KanaRomaji.RomajiToKana("ko-", KanaRomaji.RomajiMode.Ime)
+        result.Kana.Should().Be("こー")
+        result.Remaining.Should().Be("")
+    End Sub
+
+    <Test>
+    Public Sub RomajiToKana_DashInsideUnconvertiblePending_StaysPending()
+        Dim result = KanaRomaji.RomajiToKana("k-", KanaRomaji.RomajiMode.Ime)
+        result.Kana.Should().Be("")
+        result.Remaining.Should().Be("k-")
+    End Sub
+
+    <Test>
+    Public Sub RomajiToKana_Dash_DoesNotTriggerSokuon()
+        Dim doubled = KanaRomaji.RomajiToKana("tta")
+        doubled.Kana.Should().Be("った")
+        Dim withDash = KanaRomaji.RomajiToKana("t-a")
+        withDash.Kana.Should().Be("")
+        withDash.Remaining.Should().Be("t-a")
+    End Sub
+
+    <Test>
+    Public Sub KanaToRomaji_ChoonpuInHiragana_RepeatsPreviousVowel()
+        KanaRomaji.KanaToRomaji("けーき").Should().Be("keeki")
     End Sub
 End Class

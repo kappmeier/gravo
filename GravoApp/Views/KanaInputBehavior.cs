@@ -168,11 +168,20 @@ public static class KanaInputBehavior
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Converts a Key to its corresponding character, if applicable. Supported chars are A-Z and the minus sign (-)
+    /// for the chōonpu (ー).
+    /// </summary>
+    /// <returns>The corresponding character as string, or null if the key does not represent a character.</returns>
     private static string? KeyToChar(Key key)
     {
         if (key >= Key.A && key <= Key.Z)
         {
             return ((char)('a' + (key - Key.A))).ToString();
+        }
+        if (key is Key.OemMinus or Key.Subtract)
+        {
+            return "-";
         }
         return null;
     }

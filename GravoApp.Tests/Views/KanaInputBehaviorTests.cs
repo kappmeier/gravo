@@ -45,6 +45,36 @@ public class KanaInputBehaviorTests
     }
 
     [AvaloniaTest]
+    public void Enabled_TypingNumpadSubtractKey_ConvertsToChoonpu()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.Subtract);
+        box.Text.Should().Be("ー");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_TypingOemMinusKey_ConvertsToChoonpu()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.OemMinus);
+        box.Text.Should().Be("ー");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_TypingDashBetweenSyllables_ShowsChoonpu()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        foreach (var key in new[] { Key.K, Key.E, Key.OemMinus, Key.K, Key.I })
+        {
+            Press(box, key);
+        }
+        box.Text.Should().Be("けーき");
+    }
+
+    [AvaloniaTest]
     public void Enabled_TypingWithCaretMidText_InsertsAtCaret()
     {
         var box = new TextBox();
@@ -80,6 +110,19 @@ public class KanaInputBehaviorTests
         Press(box, Key.A); // か
         Press(box, Key.Back);
         box.Text.Should().Be("");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_Backspace_RemovesChoonpu()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.O); // こ
+        Press(box, Key.OemMinus); // こー
+        box.Text.Should().Be("こー");
+        Press(box, Key.Back);
+        box.Text.Should().Be("こ");
     }
 
     [AvaloniaTest]
@@ -259,6 +302,19 @@ public class KanaInputBehaviorTests
         box.Text = "たべる"; // set externally, e.g. via binding when the editor loads a word
         KanaInputBehavior.SetScript(box, KanaScript.Katakana);
         box.Text.Should().Be("タベル");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_TypingDash_ShowsChoonpuInKatakanaWord()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        foreach (var key in new[] { Key.K, Key.E, Key.OemMinus, Key.K, Key.I })
+        {
+            Press(box, key);
+        }
+        box.Text.Should().Be("ケーキ");
     }
 
     [AvaloniaTest]

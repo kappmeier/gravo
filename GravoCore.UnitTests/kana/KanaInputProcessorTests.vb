@@ -97,6 +97,31 @@ Public Class KanaInputProcessorTests
     End Sub
 
     <Test>
+    Public Sub AppendText_Dash_ConvertsToChoonpu()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("-").Should().Be("ー")
+    End Sub
+
+    <Test>
+    Public Sub AppendText_SyllablesAroundDash_ConvertWithChoonpu()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("k")
+        p.AppendText("e")
+        p.AppendText("-")
+        p.AppendText("k")
+        p.AppendText("i").Should().Be("けーき")
+    End Sub
+
+    <Test>
+    Public Sub AppendText_Dash_KatakanaScript_ChoonpuUnchanged()
+        Dim p = New KanaInputProcessor()
+        p.Script = KanaScript.Katakana
+        p.AppendText("ke")
+        p.AppendText("-")
+        p.AppendText("ki").Should().Be("ケーキ")
+    End Sub
+
+    <Test>
     Public Sub Backspace_RemovesPendingRomajiFirst()
         Dim p = New KanaInputProcessor()
         p.AppendText("k")
@@ -128,6 +153,14 @@ Public Class KanaInputProcessorTests
         p.AppendText("n")
         p.AppendText("n").Should().Be("じん")
         p.Backspace().Should().Be("じ")
+    End Sub
+
+    <Test>
+    Public Sub Backspace_RemovesCommittedChoonpu()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("ko")
+        p.AppendText("-") ' こー
+        p.Backspace().Should().Be("こ")
     End Sub
 
     <Test>

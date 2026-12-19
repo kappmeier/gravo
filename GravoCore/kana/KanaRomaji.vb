@@ -33,7 +33,8 @@ Public Module KanaRomaji
         {"ja", "じゃ"}, {"ju", "じゅ"}, {"jo", "じょ"},
         {"bya", "びゃ"}, {"byu", "びゅ"}, {"byo", "びょ"},
         {"pya", "ぴゃ"}, {"pyu", "ぴゅ"}, {"pyo", "ぴょ"},
-        {"n", "ん"}
+        {"n", "ん"},
+        {"-", "ー"} ' chōonpu (long-vowel mark), mainly used in katakana, but can appear in hiragana as well
     }
 
     Private ReadOnly KanaToRomajiMap As New Dictionary(Of String, String)(StringComparer.Ordinal)
