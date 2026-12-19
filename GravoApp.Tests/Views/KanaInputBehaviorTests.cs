@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using AwesomeAssertions;
+using Gravo;
 using GravoApp.Views;
 using NUnit.Framework;
 
@@ -176,5 +177,99 @@ public class KanaInputBehaviorTests
         Press(box, Key.K);
         Press(box, Key.A);
         box.Text.Should().BeNullOrEmpty();
+    }
+
+    [AvaloniaTest]
+    public void Script_Default_IsHiragana()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.GetScript(box).Should().Be(KanaScript.Hiragana);
+        Press(box, Key.K);
+        Press(box, Key.A);
+        box.Text.Should().Be("か");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_TypingShowsKatakana()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        Press(box, Key.K);
+        Press(box, Key.A);
+        box.Text.Should().Be("カ");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_SokuonAndDigraph()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        foreach (var key in new[] { Key.K, Key.I, Key.T, Key.T, Key.E, Key.K, Key.Y, Key.A })
+        {
+            Press(box, key);
+        }
+        box.Text.Should().Be("キッテキャ");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_PendingRomajiStaysRomaji()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        Press(box, Key.K);
+        Press(box, Key.O); // コ
+        Press(box, Key.N); // pending "n"
+        box.Text.Should().Be("コn");
+    }
+
+    [AvaloniaTest]
+    public void ScriptSwitch_ConvertsExistingKanaAndBack()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.A); // か
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        box.Text.Should().Be("カ");
+        Press(box, Key.T); // pending "t"
+        KanaInputBehavior.SetScript(box, KanaScript.Hiragana);
+        box.Text.Should().Be("かt"); // committed converted back, pending romaji untouched
+    }
+
+    [AvaloniaTest]
+    public void SetScript_WhenDisabled_DoesNotThrow_AppliedOnceEnabled()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana); // disabled: no processor yet
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.A);
+        box.Text.Should().Be("カ");
+    }
+
+    [AvaloniaTest]
+    public void ScriptSwitch_WithExternallySetText_ConvertsInsteadOfClearing()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        box.Text = "たべる"; // set externally, e.g. via binding when the editor loads a word
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        box.Text.Should().Be("タベル");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_BackspaceRemovesKatakana()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        Press(box, Key.K);
+        Press(box, Key.A); // カ
+        Press(box, Key.Back);
+        box.Text.Should().Be("");
     }
 }

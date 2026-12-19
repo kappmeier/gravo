@@ -111,6 +111,22 @@ Public Class LocalizationTests
         Next
     End Sub
 
+    <Test>
+    Public Sub EntryCount_InBothLanguages_EqualsExistingConstantCodes()
+        Dim wordTypeCount = localization.WordTypeCodes.Count()
+        Dim constantCount = ConstantCodes().Count()
+        Dim additionalZeroConstant = 1
+        Dim expected As Integer = constantCount +  wordTypeCount +  additionalZeroConstant
+        For Each table In {"german", "english"}
+            ExecuteReader(_db, $"
+                SELECT COUNT(*)
+                  FROM [{table}];
+            ")
+            _db.ReadSingleInt32().Should.Be(expected,
+                "table {0} must contain exactly one entry per localization constant", table)
+        Next
+    End Sub
+
     ''' <summary>
     ''' Ensures that every constant has the same placeholders in both English and German.
     ''' </summary>

@@ -69,6 +69,34 @@ Public Class KanaInputProcessorTests
     End Sub
 
     <Test>
+    Public Sub AppendText_KatakanaScript_ConvertsToKatakana()
+        Dim p = New KanaInputProcessor()
+        p.Script = KanaScript.Katakana
+        p.AppendText("k")
+        p.AppendText("a").Should().Be("カ")
+    End Sub
+
+    <Test>
+    Public Sub AppendText_KatakanaScript_SokuonAndDigraph()
+        Dim p = New KanaInputProcessor()
+        p.Script = KanaScript.Katakana
+        p.AppendText("k")
+        p.AppendText("i")
+        p.AppendText("t")
+        p.AppendText("t")
+        p.AppendText("e").Should().Be("キッテ")
+        p.AppendText("kya").Should().Be("キッテキャ")
+    End Sub
+
+    <Test>
+    Public Sub AppendText_KatakanaScript_PendingRomajiStaysRomaji()
+        Dim p = New KanaInputProcessor()
+        p.Script = KanaScript.Katakana
+        p.AppendText("ko")
+        p.AppendText("n").Should().Be("コn")
+    End Sub
+
+    <Test>
     Public Sub Backspace_RemovesPendingRomajiFirst()
         Dim p = New KanaInputProcessor()
         p.AppendText("k")
@@ -124,6 +152,14 @@ Public Class KanaInputProcessorTests
     End Sub
 
     <Test>
+    Public Sub Backspace_AfterSwitchScript_RemovesConvertedKana()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("ka") ' か
+        p.SwitchScript(KanaScript.Katakana) ' カ
+        p.Backspace().Should().Be("")
+    End Sub
+
+    <Test>
     Public Sub DeleteRange_RemovesSelection()
         Dim p = New KanaInputProcessor()
         p.AppendText("ta")
@@ -167,6 +203,38 @@ Public Class KanaInputProcessorTests
         Dim result = p.InsertTextAt(insertLocation, insertText)
         result.Text.Should().Be(expectedResult)
         result.Caret.Should().Be(expectedCaret)
+    End Sub
+
+    <Test>
+    Public Sub Script_Default_IsHiragana()
+        Dim p = New KanaInputProcessor()
+        p.Script.Should().Be(KanaScript.Hiragana)
+        p.AppendText("ka").Should().Be("か")
+    End Sub
+
+    <Test>
+    Public Sub SwitchScript_ConvertsCommittedKana_KeepsPendingRomaji()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("kata") ' かた
+        p.AppendText("t")    ' pending "t": かたt
+        p.SwitchScript(KanaScript.Katakana).Should().Be("カタt")
+        p.Script.Should().Be(KanaScript.Katakana)
+        p.AppendText("a").Should().Be("カタタ") ' pending t+a -> タ
+    End Sub
+
+    <Test>
+    Public Sub SwitchScript_BackToHiragana_ConvertsBack()
+        Dim p = New KanaInputProcessor()
+        p.Script = KanaScript.Katakana
+        p.AppendText("ka").Should().Be("カ")
+        p.SwitchScript(KanaScript.Hiragana).Should().Be("か")
+    End Sub
+
+    <Test>
+    Public Sub SwitchScript_LeavesNonKanaUntouched()
+        Dim p = New KanaInputProcessor()
+        p.SetText("たべるab食")
+        p.SwitchScript(KanaScript.Katakana).Should().Be("タベルab食")
     End Sub
 
 End Class

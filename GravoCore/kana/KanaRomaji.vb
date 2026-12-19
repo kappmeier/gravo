@@ -68,12 +68,14 @@ Public Module KanaRomaji
     End Enum
 
     ''' <summary>
-    ''' Converts romaji to hiragana using greedy longest match over a modified Hepburn table.
+    ''' Converts romaji to kana using greedy longest match over a modified Hepburn table.
     ''' In <see cref="RomajiMode.Standard"/> a trailing "n" becomes ん; "n'" forces ん before a consonant.
     ''' In <see cref="RomajiMode.Ime"/> a trailing "n" stays pending. Returns the converted kana and any
-    ''' remaining unconvertible input.
+    ''' remaining unconvertible input. The output script is hiragana by default and katakana when
+    ''' <paramref name="script"/> is <see cref="KanaScript.Katakana"/>. Any remaining input is not converted.
     ''' </summary>
-    Public Function RomajiToKana(romaji As String, Optional mode As RomajiMode = RomajiMode.Standard) _
+    Public Function RomajiToKana(romaji As String, Optional mode As RomajiMode = RomajiMode.Standard,
+                                  Optional script As KanaScript = KanaScript.Hiragana) _
         As (Kana As String, Remaining As String)
         If String.IsNullOrEmpty(romaji) Then Return ("", "")
 
@@ -84,12 +86,23 @@ Public Module KanaRomaji
         Dim pos = 0
         While pos < input.Length
             Dim consumed = ConsumeSyllableAt(input, pos, result, mode)
-            If consumed = 0 Then Return (result.ToString(), input.Substring(pos))
+            If consumed = 0 Then Return (ApplyScript(result.ToString(), script), input.Substring(pos))
             pos += consumed
         End While
-        Return (result.ToString(), "")
+        Return (ApplyScript(result.ToString(), script), "")
     End Function
 
+    ''' <summary>
+    ''' Converts hiragana output to the requested script. Matching itself always uses the hiragana table.
+    ''' </summary>
+    Private Function ApplyScript(kana As String, script As KanaScript) As String
+        If script = KanaScript.Katakana Then Return KanaText.ToKatakana(kana)
+        Return kana
+    End Function
+
+    ''' <summary>
+    ''' Expands macrons in the input string to their long vowel equivalents.
+    ''' </summary>
     Private Function ExpandMacrons(input As String) As String
         Dim sb = New StringBuilder(input.Length)
         For Each c In input

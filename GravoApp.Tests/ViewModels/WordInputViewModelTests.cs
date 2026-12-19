@@ -628,4 +628,46 @@ public class WordInputViewModelTests
 
         closed.Should().BeFalse();
     }
+
+    [Test]
+    public void KanaScript_DefaultsToHiragana_WithLocalizedDisplays()
+    {
+        var fixture = Create();
+
+        fixture.SelectedKanaScript.Should().Be(KanaScript.Hiragana);
+        fixture.SelectedKanaScriptIndex.Should().Be(0);
+        fixture.KanaScriptValues.Should().Equal(KanaScript.Hiragana, KanaScript.Katakana);
+        fixture.KanaScriptDisplays.Should().Equal("T" + localization.WORDS_KANA_HIRAGANA,
+            "T" + localization.WORDS_KANA_KATAKANA);
+    }
+
+    [Test]
+    public void KanaScript_SelectionChange_RaisesPropertyChanged()
+    {
+        var fixture = Create();
+        var changed = new List<string?>();
+        fixture.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        fixture.SelectedKanaScriptIndex = 1;
+
+        fixture.SelectedKanaScript.Should().Be(KanaScript.Katakana);
+        changed.Should().Contain(nameof(WordInputViewModel.SelectedKanaScript));
+    }
+
+    [Test]
+    public void IsJapaneseSelected_FollowsTheSelectedLanguage()
+    {
+        var fixture = Create();
+
+        fixture.IsJapaneseSelected.Should().BeFalse(); // initialized with english
+        fixture.NewLanguages = true;
+        fixture.LanguageText = "japanese";
+        fixture.IsJapaneseSelected.Should().BeTrue();
+        fixture.LanguageText = " JAPANESE ";
+        fixture.IsJapaneseSelected.Should().BeTrue();
+        fixture.LanguageText = "english";
+        fixture.IsJapaneseSelected.Should().BeFalse();
+        fixture.NewLanguages = false;
+        fixture.IsJapaneseSelected.Should().BeFalse();
+    }
 }

@@ -239,4 +239,35 @@ Public Class KanaRomajiTests
     Public Sub CanonicalForm_PartialRomaji_KeepsRemainder(romaji As String, expected As String, trailing As String)
         KanaRomaji.CanonicalForm(romaji).Should().Be(expected & trailing)
     End Sub
+
+    <TestCase("ka", "カ")>
+    <TestCase("kya", "キャ")>
+    <TestCase("kitte", "キッテ")>
+    <TestCase("keeki", "ケエキ")>
+    <TestCase("taberu", "タベル")>
+    <TestCase("konpyuta", "コンピュタ")>
+    Public Sub RomajiToKana_KatakanaScript_ReturnsKatakana(romaji As String, expected As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji, KanaRomaji.RomajiMode.Standard, KanaScript.Katakana)
+        result.Kana.Should().Be(expected)
+        result.Remaining.Should().Be("")
+    End Sub
+
+    <TestCase("kon", "コ", "n")>
+    <TestCase("nn", "ン", "")>
+    Public Sub RomajiToKana_KatakanaScriptIme_PendingStaysRomaji(romaji As String, expected As String, trailing As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji, KanaRomaji.RomajiMode.Ime, KanaScript.Katakana)
+        result.Kana.Should().Be(expected)
+        result.Remaining.Should().Be(trailing)
+    End Sub
+
+    <Test>
+    Public Sub RomajiToKana_DefaultScript_IsHiragana()
+        KanaRomaji.RomajiToKana("ka").Kana.Should().Be("か")
+        KanaRomaji.RomajiToKana("ka", KanaRomaji.RomajiMode.Ime).Kana.Should().Be("か")
+    End Sub
+
+    <Test>
+    Public Sub CanonicalForm_KatakanaWord_Equals_HiraganaWord()
+        KanaRomaji.CanonicalForm("カタカナ").Should().Be(KanaRomaji.CanonicalForm("かたかな"))
+    End Sub
 End Class

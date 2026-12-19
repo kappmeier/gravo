@@ -44,7 +44,7 @@
 
         <StackPanel Grid.Column="2" Spacing="8">
             <TextBlock Text="{Binding Texts[WORD_INPUT_SECTION]}" FontWeight="Bold" />
-            <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+            <Grid ColumnDefinitions="100,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                   Classes="form">
                 <TextBlock Text="{Binding Texts[WORDS_MAIN_ENTRY], StringFormat='{}{0}:'}" VerticalAlignment="Center" />
                 <TextBox x:Name="MainEntryBox" Grid.Column="1" Text="{Binding MainEntry, Mode=TwoWay}"
@@ -73,6 +73,11 @@
                            VerticalAlignment="Center" />
                 <TextBox x:Name="ReadingBox" Grid.Row="6" Grid.Column="1" Text="{Binding Reading, Mode=TwoWay}"
                          MaxLength="{Binding Limits.DictionaryWordsMaxLengthReading}" />
+                <ComboBox Grid.Row="6" Grid.Column="2" MinWidth="110" VerticalAlignment="Center"
+                          ItemsSource="{Binding KanaScriptDisplays}"
+                          SelectedIndex="{Binding SelectedKanaScriptIndex, Mode=TwoWay}"
+                          IsVisible="{Binding IsJapaneseSelected}"
+                          ToolTip.Tip="{Binding Texts[WORDS_KANA_SCRIPT]}" />
                 <TextBlock Grid.Row="7" Text="{Binding Texts[WORDS_WORD_TYPE], StringFormat='{}{0}:'}"
                            VerticalAlignment="Top" />
                 <ListBox x:Name="WordTypeList" Grid.Row="7" Grid.Column="1" Height="120"

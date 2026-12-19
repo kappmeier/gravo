@@ -17,6 +17,10 @@ public static class KanaInputBehavior
     public static readonly AttachedProperty<bool> EnabledProperty =
         AvaloniaProperty.RegisterAttached<TextBox, bool>("Enabled", typeof(KanaInputBehavior));
 
+    /// <summary>The kana script that live-converted romaji is emitted in. Default is hiragana.</summary>
+    public static readonly AttachedProperty<KanaScript> ScriptProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, KanaScript>("Script", typeof(KanaInputBehavior), KanaScript.Hiragana);
+
     private static readonly AttachedProperty<KanaInputProcessor?> ProcessorProperty =
         AvaloniaProperty.RegisterAttached<TextBox, KanaInputProcessor?>("Processor", typeof(KanaInputBehavior));
 
@@ -26,16 +30,21 @@ public static class KanaInputBehavior
     static KanaInputBehavior()
     {
         EnabledProperty.Changed.AddClassHandler<TextBox>((box, e) => OnEnabledChanged(box, e.NewValue is true));
+        ScriptProperty.Changed.AddClassHandler<TextBox>((box, e) => OnScriptChanged(box, (KanaScript)e.NewValue!));
     }
 
     public static void SetEnabled(TextBox box, bool value) => box.SetValue(EnabledProperty, value);
     public static bool GetEnabled(TextBox box) => box.GetValue(EnabledProperty);
 
+    public static void SetScript(TextBox box, KanaScript value) => box.SetValue(ScriptProperty, value);
+    public static KanaScript GetScript(TextBox box) => box.GetValue(ScriptProperty);
+
     private static void OnEnabledChanged(TextBox box, bool enabled)
     {
         if (enabled)
         {
-            box.SetValue(ProcessorProperty, new KanaInputProcessor());
+            var processor = new KanaInputProcessor { Script = GetScript(box) };
+            box.SetValue(ProcessorProperty, processor);
             box.SetValue(LastTextProperty, box.Text ?? "");
             box.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         }
@@ -45,6 +54,31 @@ public static class KanaInputBehavior
             box.SetValue(ProcessorProperty, null);
             box.SetValue(LastTextProperty, null);
         }
+    }
+
+    /// <summary>
+    /// Applies a script switch: already committed kana in the box is converted to the new script, pending romaji
+    /// stays as is. Does nothing while the behavior is disabled. The script is applied when it gets enabled.
+    /// </summary>
+    private static void OnScriptChanged(TextBox box, KanaScript script)
+    {
+        var processor = box.GetValue(ProcessorProperty);
+        if (processor is null)
+        {
+            return;
+        }
+        // The box text may have changed via binding since the last key (e.g. the editor loading a word)
+        ResyncIfTextChanged(box, processor);
+        var text = processor.SwitchScript(script);
+        if (box.Text == text)
+        {
+            return;
+        }
+        box.Text = text;
+        box.SetValue(LastTextProperty, text);
+        box.SelectionStart = text.Length;
+        box.SelectionEnd = text.Length;
+        box.CaretIndex = text.Length;
     }
 
     private static void OnKeyDown(object? sender, KeyEventArgs e)

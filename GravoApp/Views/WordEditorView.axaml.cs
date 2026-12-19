@@ -42,6 +42,10 @@ public partial class WordEditorView : UserControl
         {
             UpdateKanaInput();
         }
+        if (e.PropertyName == nameof(WordEditorViewModel.SelectedKanaScriptIndex) && _viewModel is not null)
+        {
+            KanaInputBehavior.SetScript(ReadingBox, _viewModel.Editor.SelectedKanaScript);
+        }
     }
 
     private void UpdateKanaInput()
@@ -49,6 +53,7 @@ public partial class WordEditorView : UserControl
         if (_viewModel is not null)
         {
             KanaInputBehavior.SetEnabled(ReadingBox, Languages.IsJapanese(_viewModel.Editor.Language));
+            KanaInputBehavior.SetScript(ReadingBox, _viewModel.Editor.SelectedKanaScript);
         }
     }
 

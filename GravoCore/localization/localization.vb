@@ -234,6 +234,9 @@ Public Class localization
     Public Const INFO_DISCLAIMER = 223
     Public Const EXPLORER_MAIN_ENTRY_ONE_LANGUAGE = 224
     Public Const WORDS_READING = 225
+    Public Const WORDS_KANA_SCRIPT = 226
+    Public Const WORDS_KANA_HIRAGANA = 227
+    Public Const WORDS_KANA_KATAKANA = 228
     Public Const ERROR_TITLE = TEST_ERROR
     Public Const HINT_TITLE = HINT
 

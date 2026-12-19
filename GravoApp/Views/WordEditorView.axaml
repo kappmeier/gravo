@@ -14,7 +14,7 @@
         </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="260,24,260,24,Auto">
-        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Classes="form">
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Classes="form">
             <Label Content="{Binding Texts[WORDS_MAIN_ENTRY], StringFormat='{}{0}:'}" />
             <TextBox x:Name="MainEntryBox" Grid.Column="1" Text="{Binding Editor.MainEntry, Mode=TwoWay}"
                      MaxLength="{Binding Editor.Limits.DictionaryMainMaxLengthWordEntry}" />
@@ -36,6 +36,11 @@
             <Label Grid.Row="6" Content="{Binding Texts[WORDS_READING], StringFormat='{}{0}:'}" />
             <TextBox x:Name="ReadingBox" Grid.Row="6" Grid.Column="1" Text="{Binding Editor.Reading, Mode=TwoWay}"
                      MaxLength="{Binding Editor.Limits.DictionaryWordsMaxLengthReading}" />
+            <ComboBox Grid.Row="6" Grid.Column="2" MinWidth="110" VerticalAlignment="Center"
+                      ItemsSource="{Binding Editor.KanaScriptDisplays}"
+                      SelectedIndex="{Binding Editor.SelectedKanaScriptIndex, Mode=TwoWay}"
+                      IsVisible="{Binding Editor.IsJapanese}"
+                      ToolTip.Tip="{Binding Texts[WORDS_KANA_SCRIPT]}" />
         </Grid>
 
         <Grid Grid.Column="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Classes="form">
