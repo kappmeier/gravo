@@ -14,7 +14,7 @@
         </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="260,24,260,24,Auto">
-        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Classes="form">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" Classes="form">
             <Label Content="{Binding Texts[WORDS_MAIN_ENTRY], StringFormat='{}{0}:'}" />
             <TextBox x:Name="MainEntryBox" Grid.Column="1" Text="{Binding Editor.MainEntry, Mode=TwoWay}"
                      MaxLength="{Binding Editor.Limits.DictionaryMainMaxLengthWordEntry}" />
@@ -36,22 +36,23 @@
             <Label Grid.Row="6" Content="{Binding Texts[WORDS_READING], StringFormat='{}{0}:'}" />
             <TextBox x:Name="ReadingBox" Grid.Row="6" Grid.Column="1" Text="{Binding Editor.Reading, Mode=TwoWay}"
                      MaxLength="{Binding Editor.Limits.DictionaryWordsMaxLengthReading}" />
-            <ComboBox Grid.Row="6" Grid.Column="2" MinWidth="110" VerticalAlignment="Center"
-                      ItemsSource="{Binding Editor.KanaScriptDisplays}"
-                      SelectedIndex="{Binding Editor.SelectedKanaScriptIndex, Mode=TwoWay}"
-                      IsVisible="{Binding Editor.IsJapanese}"
-                      ToolTip.Tip="{Binding Texts[WORDS_KANA_SCRIPT]}" />
         </Grid>
 
-        <Grid Grid.Column="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Classes="form">
+        <Grid Grid.Column="2" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" Classes="form">
             <Label Content="{Binding Texts[WORDS_WORD_TYPE], StringFormat='{}{0}:'}" VerticalAlignment="Top" />
             <ListBox x:Name="WordTypeList" Grid.Column="1" Height="120"
                      ItemsSource="{Binding Editor.WordTypeDisplays}"
                      SelectedIndex="{Binding Editor.WordTypeIndex, Mode=TwoWay}" />
             <Label Grid.Row="1" Content="{Binding Texts[WORDS_LANGUAGE], StringFormat='{}{0}:'}" />
-            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Editor.Language, Mode=TwoWay}" />
+            <TextBox x:Name="LanguageBox" Grid.Row="1" Grid.Column="1" Text="{Binding Editor.Language, Mode=TwoWay}" />
             <Label Grid.Row="2" Content="{Binding Texts[WORDS_MAIN_LANGUAGE], StringFormat='{}{0}:'}" />
             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Editor.MainLanguage, Mode=TwoWay}" />
+            <Label Grid.Row="3" Content="{Binding Texts[WORDS_KANA_SCRIPT], StringFormat='{}{0}:'}"
+                   IsVisible="{Binding Editor.IsJapanese}" />
+            <ComboBox x:Name="KanaScriptBox" Grid.Row="3" Grid.Column="1" MinWidth="110" HorizontalAlignment="Left"
+                      ItemsSource="{Binding Editor.KanaScriptDisplays}"
+                      SelectedIndex="{Binding Editor.SelectedKanaScriptIndex, Mode=TwoWay}"
+                      IsVisible="{Binding Editor.IsJapanese}" />
         </Grid>
 
         <StackPanel Grid.Column="4" Spacing="6">

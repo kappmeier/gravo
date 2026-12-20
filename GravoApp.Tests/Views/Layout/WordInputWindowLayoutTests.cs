@@ -38,11 +38,73 @@ public class WordInputWindowLayoutTests
             Fakes.Properties().Object, Fakes.Texts(), Fakes.Dialogs().Object, AppServices.MainLanguage);
     }
 
+    /// <summary>
+    /// Creates the word input window, shows it and runs a layout pass. With <paramref name="japanese"/> the
+    /// language is switched to Japanese, so the kana script switch is laid out as well.
+    /// </summary>
+    private static (WordInputViewModel ViewModel, WordInputWindow Window) CreateShownWindow(bool japanese = false)
+    {
+        var viewModel = CreateViewModel();
+        var window = ViewLocator.CreateWindow(viewModel).Should().BeOfType<WordInputWindow>().Which;
+        window.Show();
+        Dispatcher.UIThread.RunJobs(); // layout pass
+
+        if (japanese)
+        {
+            // The kana script switch is only laid out for Japanese; select it so all elements have real bounds
+            viewModel.NewLanguages = true;
+            viewModel.LanguageText = "japanese";
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        return (viewModel, window);
+    }
+
     private static Point TopLeftInWindow(Control control, Window window) =>
         control.TranslatePoint(new Point(0, 0), window)!.Value;
 
     private static Rect RectInWindow(Control control, Window window) =>
         new(TopLeftInWindow(control, window), control.Bounds.Size);
+
+
+    /// <summary>
+    /// Checks that the script becomes visible when the language is switched to Japanese.
+    /// </summary>
+    [AvaloniaTest]
+    public void KanaScriptSwitch_WhenJapanese_BecomesVisible()
+    {
+        var (viewModel, window) = CreateShownWindow(japanese: false);
+
+        var scriptBox = window.FindControl<ComboBox>("KanaScriptBox");
+        scriptBox.Should().NotBeNull("the kana script switch should be a named control in the window");
+
+        // Switch to Japanese to ensure the kana script switch is laid out before measuring the rendered bounds
+        scriptBox!.IsEffectivelyVisible.Should().BeFalse();
+        viewModel.NewLanguages = true;
+        viewModel.LanguageText = "japanese";
+        Dispatcher.UIThread.RunJobs();
+        scriptBox.IsEffectivelyVisible.Should().BeTrue();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>
+    /// Checks that the kana script switch is positioned on the left side of the dialog, and in the bottom row.
+    /// It should not overlap and below the reading field without overlapping it.
+    /// </summary>
+    [AvaloniaTest]
+    public void KanaScriptSwitch_IsOnTheLeftAndBelowTheReadingField_WithoutOverlap()
+    {
+        var (viewModel, window) = CreateShownWindow(japanese: true);
+
+        var scriptBox = window.FindControl<ComboBox>("KanaScriptBox");
+
+        var switchRect = RectInWindow(scriptBox, window);
+        var readingRect = RectInWindow(window.ReadingBox, window);
+
+        switchRect.X.Should().BeLessThan(400);
+        switchRect.X.Should().BeLessThan(readingRect.X, "the switch sits left of the word fields");
+        switchRect.Y.Should().BeGreaterThan(readingRect.Y, "the switch sits in the bottom row, below the form");
+    }
 
     /// <summary>
     /// All named interactive elements of the word input window, used for the pairwise overlap check.
@@ -60,35 +122,19 @@ public class WordInputWindowLayoutTests
         ("CloseButton", window.CloseButton),
     ];
 
-    /// <summary>
-    /// Checks that the kana script switch is positioned on the left side of the dialog, and in the bottom row.
-    /// It should not overlap and below the reading field without overlapping it.
-    /// </summary>
-    [AvaloniaTest]
-    public void KanaScriptSwitch_IsOnTheLeftAndBelowTheReadingField_WithoutOverlap()
+    public static void AssertNoOverlap((string Name, Control Element)[] Elements, Window container)
     {
-        var viewModel = CreateViewModel();
-        var fixture = ViewLocator.CreateWindow(viewModel).Should().BeOfType<WordInputWindow>().Which;
-        fixture.Show();
-        Dispatcher.UIThread.RunJobs(); // layout pass
+        for (var i = 0; i < Elements.Length; i++)
+        {
+            for (var j = i + 1; j < Elements.Length; j++)
+            {
+                var first = RectInWindow(Elements[i].Element, container);
+                var second = RectInWindow(Elements[j].Element, container);
+                first.Intersects(second).Should().BeFalse(
+                    $"{Elements[i].Name} must not overlap {Elements[j].Name}");
+            }
+        }
 
-        var scriptBox = fixture.FindControl<ComboBox>("KanaScriptBox");
-        scriptBox.Should().NotBeNull("the kana script switch should be a named control in the window");
-
-        // Switch to Japanese to ensure the kana script switch is laid out before measuring the rendered bounds
-        scriptBox!.IsEffectivelyVisible.Should().BeFalse();
-        viewModel.NewLanguages = true;
-        viewModel.LanguageText = "japanese";
-        Dispatcher.UIThread.RunJobs();
-        scriptBox.IsEffectivelyVisible.Should().BeTrue();
-        Dispatcher.UIThread.RunJobs();
-
-        var switchRect = RectInWindow(scriptBox, fixture);
-        var readingRect = RectInWindow(fixture.ReadingBox, fixture);
-
-        switchRect.X.Should().BeLessThan(400);
-        switchRect.X.Should().BeLessThan(readingRect.X, "the switch sits left of the word fields");
-        switchRect.Y.Should().BeGreaterThan(readingRect.Y, "the switch sits in the bottom row, below the form");
     }
 
     /// <summary>
@@ -97,26 +143,9 @@ public class WordInputWindowLayoutTests
     [AvaloniaTest]
     public void AllNamedControls_DoNotOverlap()
     {
-        var viewModel = CreateViewModel();
-        var fixture = ViewLocator.CreateWindow(viewModel).Should().BeOfType<WordInputWindow>().Which;
-        fixture.Show();
-        Dispatcher.UIThread.RunJobs(); // layout pass
+        var (_, window) = CreateShownWindow(japanese: true);
 
-        // The kana script switch is only laid out for Japanese; select it so all elements have real bounds
-        viewModel.NewLanguages = true;
-        viewModel.LanguageText = "japanese";
-        Dispatcher.UIThread.RunJobs();
-
-        var elements = NamedElements(fixture);
-        for (var i = 0; i < elements.Length; i++)
-        {
-            for (var j = i + 1; j < elements.Length; j++)
-            {
-                var first = RectInWindow(elements[i].Element, fixture);
-                var second = RectInWindow(elements[j].Element, fixture);
-                first.Intersects(second).Should().BeFalse(
-                    $"{elements[i].Name} must not overlap {elements[j].Name}");
-            }
-        }
+        var elements = NamedElements(window);
+        AssertNoOverlap(elements, window);
     }
 }
