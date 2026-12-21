@@ -37,6 +37,26 @@ Public Class KanaInputProcessorTests
     End Sub
 
     ''' <summary>
+    ''' Typing "tsu" letter by letter must yield つ, not っす, as the "t" should not emit a sokuon.
+    ''' </summary>
+    <Test>
+    Public Sub AppendText_Tsu_ConvertsToTsu()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("t").Should().Be("t")
+        p.AppendText("s").Should().Be("ts")
+        p.AppendText("u").Should().Be("つ")
+    End Sub
+
+    <Test>
+    Public Sub AppendText_Ttsu_ConvertsToSokuonTsu()
+        Dim p = New KanaInputProcessor()
+        p.AppendText("t")
+        p.AppendText("t")
+        p.AppendText("s")
+        p.AppendText("u").Should().Be("っつ")
+    End Sub
+
+    ''' <summary>
     ''' Tests that a single "n" stays pending for live input (IME).
     ''' </summary>
     ''' <remarks>

@@ -88,6 +88,20 @@ Public Class KanaRomajiTests
     End Sub
 
     ''' <summary>
+    ''' "ts" is the onset of "tsu" (つ) and not a sokuon (a doubled consonant). In IME mode it must stay pending
+    ''' instead of committing a sokuon っ, otherwise typing "tsu" letter by letter yields "っす".
+    ''' </summary>
+    <Test>
+    <TestCase("ts", "", "ts")>
+    <TestCase("tsu", "つ", "")>
+    <TestCase("tt", "っ", "t")>
+    Public Sub RomajiToKana_ImeMode_TsOnset(romaji As String, expectedKana As String, expectedRemaining As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji, KanaRomaji.RomajiMode.Ime)
+        result.Kana.Should().Be(expectedKana)
+        result.Remaining.Should().Be(expectedRemaining)
+    End Sub
+
+    ''' <summary>
     ''' Cases with the hatsuon mora ん in standard mode.
     ''' </summary>
     ''' <remark>
