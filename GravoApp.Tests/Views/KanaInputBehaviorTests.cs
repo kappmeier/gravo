@@ -304,6 +304,23 @@ public class KanaInputBehaviorTests
         box.Text.Should().Be("タベル");
     }
 
+    /// <summary>
+    /// Tests that switching the script after enabling with existing text converts the existing text.
+    /// </summary>
+    /// <remarks>
+    /// From UX perspective, need to decide whether to convert the existing text, or keep it as is. It should at least
+    /// not be wiped out.
+    /// </remarks>
+    [AvaloniaTest]
+    public void ScriptSwitch_AfterEnableWithExistingText_ConvertsTheExistingText()
+    {
+        var box = new TextBox();
+        box.Text = "たべる";
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        box.Text.Should().Be("タベル");
+    }
+
     [AvaloniaTest]
     public void Enabled_KatakanaScript_TypingDash_ShowsChoonpuInKatakanaWord()
     {

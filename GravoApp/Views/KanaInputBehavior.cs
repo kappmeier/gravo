@@ -44,6 +44,7 @@ public static class KanaInputBehavior
         if (enabled)
         {
             var processor = new KanaInputProcessor { Script = GetScript(box) };
+            processor.SetText(box.Text ?? ""); // Keep existing text if any
             box.SetValue(ProcessorProperty, processor);
             box.SetValue(LastTextProperty, box.Text ?? "");
             box.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
