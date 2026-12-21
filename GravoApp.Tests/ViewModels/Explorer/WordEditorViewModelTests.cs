@@ -37,29 +37,27 @@ public class WordEditorViewModelTests
         changed.Should().Contain(nameof(KanaScriptSelection.SelectedScript));
     }
 
+    private static readonly TestCaseData[] TestEntries =
+    {
+        new TestCaseData(
+            new WordEntry("食べる", "", "", WordType.Verb, "essen", "", false, "たべる"),
+            new MainEntry("食べる", "japanese", "german"), true, "たべる"
+        ),
+        new TestCaseData(
+            new WordEntry("house", "", "", WordType.Substantive, "Haus", "", false),
+            new MainEntry("house", "english", "german"), false, ""
+        )
+    };
+
     [Test]
-    public void Show_JapaneseMainEntry_IsJapaneseTrue()
+    [TestCaseSource(nameof(TestEntries))]
+    public void Show_JapaneseMainEntry_OnlyForJapanese(WordEntry entry, MainEntry main, bool isJapanese, string reading)
     {
         var editor = Create();
-        var entry = new WordEntry("食べる", "", "", WordType.Verb, "essen", "", false, "たべる");
-        var main = new MainEntry("食べる", "japanese", "german");
-
         editor.Show(entry, main);
 
-        editor.IsJapanese.Should().BeTrue();
-        editor.Reading.Should().Be("たべる");
-    }
-
-    [Test]
-    public void Show_EnglishMainEntry_IsJapaneseFalse()
-    {
-        var editor = Create();
-        var entry = new WordEntry("house", "", "", WordType.Substantive, "Haus", "", false);
-        var main = new MainEntry("house", "english", "german");
-
-        editor.Show(entry, main);
-
-        editor.IsJapanese.Should().BeFalse();
+        editor.IsJapanese.Should().Be(isJapanese);
+        editor.Reading.Should().Be(reading);
     }
 
     [Test]

@@ -21,10 +21,11 @@ Public Class KanaTextTests
     End Sub
 
     <Test>
-    Public Sub ToKatakana_Char_NonHiragana_Unchanged()
-        KanaText.ToKatakana("a"c).Should().Be("a"c)
-        KanaText.ToKatakana("ア"c).Should().Be("ア"c)
-        KanaText.ToKatakana("食"c).Should().Be("食"c)
+    <TestCase("a"c, "a"c)>
+    <TestCase("ア"c, "ア"c)>
+    <TestCase("食"c, "食"c)>
+    Public Sub ToKatakana_Char_NonHiragana_Unchanged(input as Char, expected as Char)
+        KanaText.ToKatakana(input).Should().Be(expected)
     End Sub
 
     <Test>

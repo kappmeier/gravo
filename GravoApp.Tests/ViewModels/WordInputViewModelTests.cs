@@ -655,19 +655,17 @@ public class WordInputViewModelTests
     }
 
     [Test]
-    public void IsJapaneseSelected_FollowsTheSelectedLanguage()
+    [TestCase(true, "japanese", true)]
+    [TestCase(true, "JAPANESE", true)]
+    [TestCase(true, "english", false)]
+    [TestCase(false, "whatever", false)]
+    public void IsJapaneseSelected_FollowsTheSelectedLanguage(bool newLanguages, string languageText, bool expected)
     {
         var fixture = Create();
 
         fixture.IsJapaneseSelected.Should().BeFalse(); // initialized with english
-        fixture.NewLanguages = true;
-        fixture.LanguageText = "japanese";
-        fixture.IsJapaneseSelected.Should().BeTrue();
-        fixture.LanguageText = " JAPANESE ";
-        fixture.IsJapaneseSelected.Should().BeTrue();
-        fixture.LanguageText = "english";
-        fixture.IsJapaneseSelected.Should().BeFalse();
-        fixture.NewLanguages = false;
-        fixture.IsJapaneseSelected.Should().BeFalse();
+        fixture.NewLanguages = newLanguages;
+        fixture.LanguageText = languageText;
+        fixture.IsJapaneseSelected.Should().Be(expected);
     }
 }

@@ -44,21 +44,14 @@ public class KanaInputBehaviorTests
         box.Text.Should().Be("かっこいい");
     }
 
-    [AvaloniaTest]
-    public void Enabled_TypingNumpadSubtractKey_ConvertsToChoonpu()
+    [AvaloniaTheory]
+    [TestCase(nameof(Key.Subtract))]
+    [TestCase(nameof(Key.OemMinus))]
+    public void Enabled_TypingDashKey_ConvertsToChoonpu(string keyName)
     {
         var box = new TextBox();
         KanaInputBehavior.SetEnabled(box, true);
-        Press(box, Key.Subtract);
-        box.Text.Should().Be("ー");
-    }
-
-    [AvaloniaTest]
-    public void Enabled_TypingOemMinusKey_ConvertsToChoonpu()
-    {
-        var box = new TextBox();
-        KanaInputBehavior.SetEnabled(box, true);
-        Press(box, Key.OemMinus);
+        Press(box, Enum.Parse<Key>(keyName));
         box.Text.Should().Be("ー");
     }
 
