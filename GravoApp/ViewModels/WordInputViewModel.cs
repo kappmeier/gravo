@@ -65,6 +65,7 @@ public sealed partial class WordInputViewModel : ViewModelBase
         // Throws DataInvalidException for a database without all known word types.
         properties.LoadWordTypes();
         WordTypeDisplays = WordTypeValues.Select(texts.DisplayWordType).ToList();
+        KanaScriptSelection = new KanaScriptSelection(texts);
 
         Languages = new ObservableCollection<string>(_dictionary.DictionaryLanguages(mainLanguage));
         SelectedLanguage = Languages.FirstOrDefault();
@@ -101,6 +102,12 @@ public sealed partial class WordInputViewModel : ViewModelBase
     /// <summary>The localized word type names in the order of <see cref="WordTypeValues"/>.</summary>
     public IReadOnlyList<string> WordTypeDisplays { get; }
 
+    /// <summary>The kana script switch for live romaji input.</summary>
+    public KanaScriptSelection KanaScriptSelection { get; }
+
+    /// <summary>Whether the currently selected language is Japanese (the kana script switch is only shown then).</summary>
+    public bool IsJapaneseSelected => Gravo.Languages.IsJapanese(Language);
+
     public WordType SelectedWordType => WordTypeValues[SelectedWordTypeIndex];
 
     public ObservableCollection<string> Groups { get; }
@@ -132,6 +139,10 @@ public sealed partial class WordInputViewModel : ViewModelBase
         }
     }
 
+    partial void OnSelectedLanguageChanged(string? value) => OnPropertyChanged(nameof(IsJapaneseSelected));
+
+    partial void OnLanguageTextChanged(string value) => OnPropertyChanged(nameof(IsJapaneseSelected));
+
     /// <summary>Prefills the language boxes with the selected languages when new languages are switched on.</summary>
     partial void OnNewLanguagesChanged(bool value)
     {
@@ -140,6 +151,7 @@ public sealed partial class WordInputViewModel : ViewModelBase
             LanguageText = SelectedLanguage ?? "";
             MainLanguageText = SelectedMainLanguage ?? "";
         }
+        OnPropertyChanged(nameof(IsJapaneseSelected));
     }
 
     partial void OnSelectedGroupChanged(string? value)

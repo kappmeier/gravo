@@ -6,10 +6,27 @@ Public Class KanaInputProcessor
     Private _committed As String = ""
     Private _pending As String = ""
 
+    ''' <summary>The kana script that newly converted kana is emitted in. Default is hiragana.</summary>
+    Public Property Script As KanaScript = KanaScript.Hiragana
+
+    ''' <summary>
+    ''' Switches the output script and converts the already committed kana to it. The pending romaji buffer is
+    ''' kept unchanged. Returns the full new display text.
+    ''' </summary>
+    Public Function SwitchScript(newScript As KanaScript) As String
+        Script = newScript
+        If newScript = KanaScript.Katakana Then
+            _committed = KanaText.ToKatakana(_committed)
+        Else
+            _committed = KanaText.ToHiragana(_committed)
+        End If
+        Return _committed & _pending
+    End Function
+
     ''' <summary>Feeds input text and returns the full new display text.</summary>
     Public Function AppendText(input As String) As String
         _pending &= input
-        Dim result = KanaRomaji.RomajiToKana(_pending, KanaRomaji.RomajiMode.Ime)
+        Dim result = KanaRomaji.RomajiToKana(_pending, KanaRomaji.RomajiMode.Ime, Script)
         _committed &= result.Kana
         _pending = result.Remaining
         Return _committed & _pending
@@ -25,7 +42,7 @@ Public Class KanaInputProcessor
         If caret > combined.Length Then caret = combined.Length
         Dim inserted = combined.Substring(0, caret) & input & combined.Substring(caret)
         Dim split = SplitKana(inserted)
-        Dim result = KanaRomaji.RomajiToKana(split.Tail, KanaRomaji.RomajiMode.Ime)
+        Dim result = KanaRomaji.RomajiToKana(split.Tail, KanaRomaji.RomajiMode.Ime, Script)
         _committed = split.Kana & result.Kana
         _pending = result.Remaining
         Dim newCaret = CaretAfterInsert(split, caret, result, input.Length)

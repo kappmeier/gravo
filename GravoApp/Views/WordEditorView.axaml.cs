@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Gravo;
+using GravoApp.ViewModels;
 using GravoApp.ViewModels.Explorer;
 
 namespace GravoApp.Views;
@@ -26,12 +27,14 @@ public partial class WordEditorView : UserControl
         {
             _viewModel.WordAdded -= SelectPre;
             _viewModel.Editor.PropertyChanged -= OnEditorPropertyChanged;
+            _viewModel.Editor.KanaScriptSelection.PropertyChanged -= OnKanaScriptSelectionPropertyChanged;
         }
         _viewModel = DataContext as ExplorerViewModel;
         if (_viewModel is not null)
         {
             _viewModel.WordAdded += SelectPre;
             _viewModel.Editor.PropertyChanged += OnEditorPropertyChanged;
+            _viewModel.Editor.KanaScriptSelection.PropertyChanged += OnKanaScriptSelectionPropertyChanged;
             UpdateKanaInput();
         }
     }
@@ -44,11 +47,20 @@ public partial class WordEditorView : UserControl
         }
     }
 
+    private void OnKanaScriptSelectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(KanaScriptSelection.SelectedIndex) && _viewModel is not null)
+        {
+            KanaInputBehavior.SetScript(ReadingBox, _viewModel.Editor.KanaScriptSelection.SelectedScript);
+        }
+    }
+
     private void UpdateKanaInput()
     {
         if (_viewModel is not null)
         {
             KanaInputBehavior.SetEnabled(ReadingBox, Languages.IsJapanese(_viewModel.Editor.Language));
+            KanaInputBehavior.SetScript(ReadingBox, _viewModel.Editor.KanaScriptSelection.SelectedScript);
         }
     }
 

@@ -32,14 +32,23 @@ public sealed partial class WordEditorViewModel : ObservableObject
     {
         _texts = texts;
         Limits = limits;
+        KanaScriptSelection = new KanaScriptSelection(texts);
         RefreshTexts();
     }
 
     /// <summary>The word types in the order of the selection lists.</summary>
     public IReadOnlyList<WordType> WordTypeValues { get; } = Enum.GetValues<WordType>();
 
+    /// <summary>The kana script switch for live romaji input.</summary>
+    public KanaScriptSelection KanaScriptSelection { get; }
+
+    /// <summary>Whether the shown word's language is Japanese (the kana script switch is only shown then).</summary>
+    public bool IsJapanese => Gravo.Languages.IsJapanese(Language);
+
     /// <summary>The maximum lengths of the input boxes.</summary>
     public Properties Limits { get; }
+
+    partial void OnLanguageChanged(string value) => OnPropertyChanged(nameof(IsJapanese));
 
     /// <summary>Fills the panel with a dictionary word and its main entry.</summary>
     /// <remarks>

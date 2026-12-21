@@ -29,12 +29,14 @@ public partial class WordInputWindow : Window
         {
             _viewModel.SelectMainEntryRequested -= SelectMainEntry;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.KanaScriptSelection.PropertyChanged -= OnKanaScriptSelectionPropertyChanged;
         }
         _viewModel = DataContext as WordInputViewModel;
         if (_viewModel is not null)
         {
             _viewModel.SelectMainEntryRequested += SelectMainEntry;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.KanaScriptSelection.PropertyChanged += OnKanaScriptSelectionPropertyChanged;
             UpdateKanaInput();
         }
     }
@@ -48,11 +50,20 @@ public partial class WordInputWindow : Window
         }
     }
 
+    private void OnKanaScriptSelectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(KanaScriptSelection.SelectedIndex) && _viewModel is not null)
+        {
+            KanaInputBehavior.SetScript(ReadingBox, _viewModel.KanaScriptSelection.SelectedScript);
+        }
+    }
+
     private void UpdateKanaInput()
     {
         if (_viewModel is not null)
         {
             KanaInputBehavior.SetEnabled(ReadingBox, Languages.IsJapanese(_viewModel.Language));
+            KanaInputBehavior.SetScript(ReadingBox, _viewModel.KanaScriptSelection.SelectedScript);
         }
     }
 

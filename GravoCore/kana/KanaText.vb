@@ -1,6 +1,14 @@
 Imports System.Text
 
 ''' <summary>
+''' The kana script used for kana output, e.g. of the live romaji-to-kana converter.
+''' </summary>
+Public Enum KanaScript
+    Hiragana = 0
+    Katakana = 1
+End Enum
+
+''' <summary>
 ''' Shared character-level kana helpers: Unicode range checks and hiragana/katakana conversion.
 ''' </summary>
 Public Module KanaText
@@ -32,8 +40,28 @@ Public Module KanaText
     End Function
 
     ''' <summary>Converts a hiragana character to its katakana counterpart.</summary>
+    ''' <remarks>Characters outside the hiragana range are returned unchanged. The prolonged sound mark (ー) is shared
+    ''' between the scripts and is not changed.</remarks>
     Public Function ToKatakana(ByVal hiragana As Char) As Char
-        Return ChrW(AscW(hiragana) + KatakanaOffset)
+        Dim code = AscW(hiragana)
+        If code >= HiraganaFirst AndAlso code <= HiraganaLast Then
+            Return ChrW(code + KatakanaOffset)
+        End If
+        Return hiragana
+    End Function
+
+    ''' <summary>
+    ''' Converts all hiragana in <paramref name="text"/> to katakana. All other characters are kept unchanged.
+    ''' </summary>
+    Public Function ToKatakana(ByVal text As String) As String
+        If String.IsNullOrEmpty(text) Then
+            Return ""
+        End If
+        Dim sb = New StringBuilder(text.Length)
+        For Each c In text
+            sb.Append(ToKatakana(c))
+        Next
+        Return sb.ToString()
     End Function
 
     ''' <summary>

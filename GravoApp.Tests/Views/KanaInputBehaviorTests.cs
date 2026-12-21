@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using AwesomeAssertions;
+using Gravo;
 using GravoApp.Views;
 using NUnit.Framework;
 
@@ -43,6 +44,29 @@ public class KanaInputBehaviorTests
         box.Text.Should().Be("かっこいい");
     }
 
+    [AvaloniaTheory]
+    [TestCase(nameof(Key.Subtract))]
+    [TestCase(nameof(Key.OemMinus))]
+    public void Enabled_TypingDashKey_ConvertsToChoonpu(string keyName)
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Enum.Parse<Key>(keyName));
+        box.Text.Should().Be("ー");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_TypingDashBetweenSyllables_ShowsChoonpu()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        foreach (var key in new[] { Key.K, Key.E, Key.OemMinus, Key.K, Key.I })
+        {
+            Press(box, key);
+        }
+        box.Text.Should().Be("けーき");
+    }
+
     [AvaloniaTest]
     public void Enabled_TypingWithCaretMidText_InsertsAtCaret()
     {
@@ -79,6 +103,19 @@ public class KanaInputBehaviorTests
         Press(box, Key.A); // か
         Press(box, Key.Back);
         box.Text.Should().Be("");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_Backspace_RemovesChoonpu()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.O); // こ
+        Press(box, Key.OemMinus); // こー
+        box.Text.Should().Be("こー");
+        Press(box, Key.Back);
+        box.Text.Should().Be("こ");
     }
 
     [AvaloniaTest]
@@ -176,5 +213,146 @@ public class KanaInputBehaviorTests
         Press(box, Key.K);
         Press(box, Key.A);
         box.Text.Should().BeNullOrEmpty();
+    }
+
+    [AvaloniaTest]
+    public void Script_Default_IsHiragana()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.GetScript(box).Should().Be(KanaScript.Hiragana);
+        Press(box, Key.K);
+        Press(box, Key.A);
+        box.Text.Should().Be("か");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_TypingShowsKatakana()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        Press(box, Key.K);
+        Press(box, Key.A);
+        box.Text.Should().Be("カ");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_SokuonAndDigraph()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        foreach (var key in new[] { Key.K, Key.I, Key.T, Key.T, Key.E, Key.K, Key.Y, Key.A })
+        {
+            Press(box, key);
+        }
+        box.Text.Should().Be("キッテキャ");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_PendingRomajiStaysRomaji()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        Press(box, Key.K);
+        Press(box, Key.O); // コ
+        Press(box, Key.N); // pending "n"
+        box.Text.Should().Be("コn");
+    }
+
+    [AvaloniaTest]
+    public void ScriptSwitch_ConvertsExistingKanaAndBack()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.A); // か
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        box.Text.Should().Be("カ");
+        Press(box, Key.T); // pending "t"
+        KanaInputBehavior.SetScript(box, KanaScript.Hiragana);
+        box.Text.Should().Be("かt"); // committed converted back, pending romaji untouched
+    }
+
+    [AvaloniaTest]
+    public void ScriptSwitch_PreservesTheCaretPosition()
+    {
+        var kanaInputBox = new TextBox();
+        KanaInputBehavior.SetEnabled(kanaInputBox, true);
+        Press(kanaInputBox, Key.K);
+        Press(kanaInputBox, Key.A); // か
+        Press(kanaInputBox, Key.T);
+        Press(kanaInputBox, Key.A); // かた
+        kanaInputBox.CaretIndex = 1;
+        KanaInputBehavior.SetScript(kanaInputBox, KanaScript.Katakana);
+        kanaInputBox.Text.Should().Be("カタ");
+        kanaInputBox.CaretIndex.Should().Be(1, "the caret stays where it was, not at the end");
+        kanaInputBox.SelectionStart.Should().Be(1, "the selection is collapsed at the caret");
+        kanaInputBox.SelectionEnd.Should().Be(1, "the selection is collapsed at the caret");
+    }
+
+    [AvaloniaTest]
+    public void SetScript_WhenDisabled_DoesNotThrow_AppliedOnceEnabled()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana); // disabled: no processor yet
+        KanaInputBehavior.SetEnabled(box, true);
+        Press(box, Key.K);
+        Press(box, Key.A);
+        box.Text.Should().Be("カ");
+    }
+
+    [AvaloniaTest]
+    public void ScriptSwitch_WithExternallySetText_ConvertsInsteadOfClearing()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        box.Text = "たべる"; // set externally, e.g. via binding when the editor loads a word
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        box.Text.Should().Be("タベル");
+    }
+
+    /// <summary>
+    /// Tests that switching the script after enabling with existing text converts the existing text.
+    /// </summary>
+    /// <remarks>
+    /// From UX perspective, need to decide whether to convert the existing text, or keep it as is. It should at least
+    /// not be wiped out.
+    /// </remarks>
+    [AvaloniaTest]
+    public void ScriptSwitch_AfterEnableWithExistingText_ConvertsTheExistingText()
+    {
+        var box = new TextBox();
+        box.Text = "たべる";
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        box.Text.Should().Be("タベル");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_TypingDash_ShowsChoonpuInKatakanaWord()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        foreach (var key in new[] { Key.K, Key.E, Key.OemMinus, Key.K, Key.I })
+        {
+            Press(box, key);
+        }
+        box.Text.Should().Be("ケーキ");
+    }
+
+    [AvaloniaTest]
+    public void Enabled_KatakanaScript_BackspaceRemovesKatakana()
+    {
+        var box = new TextBox();
+        KanaInputBehavior.SetEnabled(box, true);
+        KanaInputBehavior.SetScript(box, KanaScript.Katakana);
+        Press(box, Key.K);
+        Press(box, Key.A); // カ
+        Press(box, Key.Back);
+        box.Text.Should().Be("");
     }
 }
