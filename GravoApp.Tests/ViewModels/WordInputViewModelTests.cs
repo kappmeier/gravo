@@ -634,10 +634,10 @@ public class WordInputViewModelTests
     {
         var fixture = Create();
 
-        fixture.SelectedKanaScript.Should().Be(KanaScript.Hiragana);
-        fixture.SelectedKanaScriptIndex.Should().Be(0);
-        fixture.KanaScriptValues.Should().Equal(KanaScript.Hiragana, KanaScript.Katakana);
-        fixture.KanaScriptDisplays.Should().Equal("T" + localization.WORDS_KANA_HIRAGANA,
+        fixture.KanaScriptSelection.SelectedScript.Should().Be(KanaScript.Hiragana);
+        fixture.KanaScriptSelection.SelectedIndex.Should().Be(0);
+        fixture.KanaScriptSelection.Values.Should().Equal(KanaScript.Hiragana, KanaScript.Katakana);
+        fixture.KanaScriptSelection.Displays.Should().Equal("T" + localization.WORDS_KANA_HIRAGANA,
             "T" + localization.WORDS_KANA_KATAKANA);
     }
 
@@ -646,12 +646,12 @@ public class WordInputViewModelTests
     {
         var fixture = Create();
         var changed = new List<string?>();
-        fixture.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        fixture.KanaScriptSelection.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        fixture.SelectedKanaScriptIndex = 1;
+        fixture.KanaScriptSelection.SelectedIndex = 1;
 
-        fixture.SelectedKanaScript.Should().Be(KanaScript.Katakana);
-        changed.Should().Contain(nameof(WordInputViewModel.SelectedKanaScript));
+        fixture.KanaScriptSelection.SelectedScript.Should().Be(KanaScript.Katakana);
+        changed.Should().Contain(nameof(KanaScriptSelection.SelectedScript));
     }
 
     [Test]

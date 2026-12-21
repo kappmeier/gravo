@@ -50,8 +50,8 @@
             <Label Grid.Row="3" Content="{Binding Texts[WORDS_KANA_SCRIPT], StringFormat='{}{0}:'}"
                    IsVisible="{Binding Editor.IsJapanese}" />
             <ComboBox x:Name="KanaScriptBox" Grid.Row="3" Grid.Column="1" MinWidth="110" HorizontalAlignment="Left"
-                      ItemsSource="{Binding Editor.KanaScriptDisplays}"
-                      SelectedIndex="{Binding Editor.SelectedKanaScriptIndex, Mode=TwoWay}"
+                      ItemsSource="{Binding Editor.KanaScriptSelection.Displays}"
+                      SelectedIndex="{Binding Editor.KanaScriptSelection.SelectedIndex, Mode=TwoWay}"
                       IsVisible="{Binding Editor.IsJapanese}" />
         </Grid>
 

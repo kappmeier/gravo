@@ -89,8 +89,8 @@
                     Margin="0,12,0,0" IsVisible="{Binding IsJapaneseSelected}">
             <TextBlock Text="{Binding Texts[WORDS_KANA_SCRIPT], StringFormat='{}{0}:'}" VerticalAlignment="Center" />
             <ComboBox x:Name="KanaScriptBox" MinWidth="110" VerticalAlignment="Center"
-                      ItemsSource="{Binding KanaScriptDisplays}"
-                      SelectedIndex="{Binding SelectedKanaScriptIndex, Mode=TwoWay}" />
+                      ItemsSource="{Binding KanaScriptSelection.Displays}"
+                      SelectedIndex="{Binding KanaScriptSelection.SelectedIndex, Mode=TwoWay}" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right"

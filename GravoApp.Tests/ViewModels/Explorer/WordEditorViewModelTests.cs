@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Gravo;
 using GravoApp.Localization;
 using GravoApp.Tests.Support;
+using GravoApp.ViewModels;
 using GravoApp.ViewModels.Explorer;
 using NUnit.Framework;
 
@@ -16,10 +17,10 @@ public class WordEditorViewModelTests
     {
         var editor = Create();
 
-        editor.SelectedKanaScript.Should().Be(KanaScript.Hiragana);
-        editor.SelectedKanaScriptIndex.Should().Be(0);
-        editor.KanaScriptValues.Should().Equal(KanaScript.Hiragana, KanaScript.Katakana);
-        editor.KanaScriptDisplays.Should().Equal("T" + localization.WORDS_KANA_HIRAGANA,
+        editor.KanaScriptSelection.SelectedScript.Should().Be(KanaScript.Hiragana);
+        editor.KanaScriptSelection.SelectedIndex.Should().Be(0);
+        editor.KanaScriptSelection.Values.Should().Equal(KanaScript.Hiragana, KanaScript.Katakana);
+        editor.KanaScriptSelection.Displays.Should().Equal("T" + localization.WORDS_KANA_HIRAGANA,
             "T" + localization.WORDS_KANA_KATAKANA);
     }
 
@@ -28,12 +29,12 @@ public class WordEditorViewModelTests
     {
         var editor = Create();
         var changed = new List<string?>();
-        editor.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        editor.KanaScriptSelection.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        editor.SelectedKanaScriptIndex = 1;
+        editor.KanaScriptSelection.SelectedIndex = 1;
 
-        editor.SelectedKanaScript.Should().Be(KanaScript.Katakana);
-        changed.Should().Contain(nameof(WordEditorViewModel.SelectedKanaScript));
+        editor.KanaScriptSelection.SelectedScript.Should().Be(KanaScript.Katakana);
+        changed.Should().Contain(nameof(KanaScriptSelection.SelectedScript));
     }
 
     [Test]

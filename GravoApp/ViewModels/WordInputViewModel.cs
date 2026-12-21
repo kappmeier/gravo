@@ -40,7 +40,6 @@ public sealed partial class WordInputViewModel : ViewModelBase
     [ObservableProperty] private string _meaning = "";
     [ObservableProperty] private string _additionalInfo = "";
     [ObservableProperty] private string _reading = "";
-    [ObservableProperty] private int _selectedKanaScriptIndex;
     [ObservableProperty] private bool _irregular;
     [ObservableProperty] private bool _marked;
     [ObservableProperty] private bool _directAdd;
@@ -66,9 +65,7 @@ public sealed partial class WordInputViewModel : ViewModelBase
         // Throws DataInvalidException for a database without all known word types.
         properties.LoadWordTypes();
         WordTypeDisplays = WordTypeValues.Select(texts.DisplayWordType).ToList();
-        KanaScriptDisplays = KanaScriptValues.Select(script => script == KanaScript.Hiragana
-            ? texts.Get(localization.WORDS_KANA_HIRAGANA)
-            : texts.Get(localization.WORDS_KANA_KATAKANA)).ToList();
+        KanaScriptSelection = new KanaScriptSelection(texts);
 
         Languages = new ObservableCollection<string>(_dictionary.DictionaryLanguages(mainLanguage));
         SelectedLanguage = Languages.FirstOrDefault();
@@ -105,14 +102,8 @@ public sealed partial class WordInputViewModel : ViewModelBase
     /// <summary>The localized word type names in the order of <see cref="WordTypeValues"/>.</summary>
     public IReadOnlyList<string> WordTypeDisplays { get; }
 
-    /// <summary>The kana scripts the reading box can live-convert into, in the order of the script switch.</summary>
-    public IReadOnlyList<KanaScript> KanaScriptValues { get; } = Enum.GetValues<KanaScript>();
-
-    /// <summary>The localized kana script names in the order of <see cref="KanaScriptValues"/>.</summary>
-    public IReadOnlyList<string> KanaScriptDisplays { get; }
-
-    /// <summary>The kana script newly typed romaji is converted to in the reading box (hiragana by default).</summary>
-    public KanaScript SelectedKanaScript => KanaScriptValues[SelectedKanaScriptIndex];
+    /// <summary>The kana script switch for live romaji input.</summary>
+    public KanaScriptSelection KanaScriptSelection { get; }
 
     /// <summary>Whether the currently selected language is Japanese (the kana script switch is only shown then).</summary>
     public bool IsJapaneseSelected => Gravo.Languages.IsJapanese(Language);
@@ -147,8 +138,6 @@ public sealed partial class WordInputViewModel : ViewModelBase
             _wordEdited = true;
         }
     }
-
-    partial void OnSelectedKanaScriptIndexChanged(int value) => OnPropertyChanged(nameof(SelectedKanaScript));
 
     partial void OnSelectedLanguageChanged(string? value) => OnPropertyChanged(nameof(IsJapaneseSelected));
 
