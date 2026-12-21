@@ -54,26 +54,30 @@ public class WordEditorViewLayoutTests
     public void KanaScriptSwitch_IsBelowTheListAndLanguageSelection_WithoutOverlap()
     {
         var (viewModel, editor, window) = CreateEditorWindow(new TempVocabulary());
+        try
+        {
+            var scriptBox = editor.FindControl<ComboBox>("KanaScriptBox");
+            scriptBox.Should().NotBeNull("the kana script switch should be a named control in the editor panel");
 
-        var scriptBox = editor.FindControl<ComboBox>("KanaScriptBox");
-        scriptBox.Should().NotBeNull("the kana script switch should be a named control in the editor panel");
+            // Visibility follows the shown word's language; invisible controls are not laid out
+            scriptBox!.IsEffectivelyVisible.Should().BeFalse();
+            viewModel.Editor.Language = "japanese";
+            Dispatcher.UIThread.RunJobs();
+            scriptBox.IsEffectivelyVisible.Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
 
-        // Visibility follows the shown word's language; invisible controls are not laid out
-        scriptBox!.IsEffectivelyVisible.Should().BeFalse();
-        viewModel.Editor.Language = "japanese";
-        Dispatcher.UIThread.RunJobs();
-        scriptBox.IsEffectivelyVisible.Should().BeTrue();
-        Dispatcher.UIThread.RunJobs();
+            var switchRect = RectIn(editor, scriptBox);
+            var listRect = RectIn(editor, editor.FindControl<ListBox>("WordTypeList")!);
+            var languageRect = RectIn(editor, editor.FindControl<TextBox>("LanguageBox")!);
 
-        var switchRect = RectIn(editor, scriptBox);
-        var listRect = RectIn(editor, editor.FindControl<ListBox>("WordTypeList")!);
-        var languageRect = RectIn(editor, editor.FindControl<TextBox>("LanguageBox")!);
-
-        switchRect.X.Should().BeGreaterThan(listRect.X - 50, "the switch sits in the right-hand column with the list");
-        switchRect.Y.Should().BeGreaterThan(listRect.Bottom, "the switch sits below the word-type list");
-        switchRect.Y.Should().BeGreaterThan(languageRect.Y, "the switch sits below the language selection");
-
-        window.Close();
+            switchRect.X.Should().BeGreaterThan(listRect.X - 50, "the switch sits in the right-hand column with the list");
+            switchRect.Y.Should().BeGreaterThan(listRect.Bottom, "the switch sits below the word-type list");
+            switchRect.Y.Should().BeGreaterThan(languageRect.Y, "the switch sits below the language selection");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>
@@ -100,9 +104,15 @@ public class WordEditorViewLayoutTests
     public void AllNamedControls_DoNotOverlap()
     {
         var (_, editor, window) = CreateEditorWindow(new TempVocabulary(), japanese: true);
-
-        var elements = NamedElements(editor);
-        WordInputWindowLayoutTests.AssertNoOverlap(elements, window);
+        try
+        {
+            var elements = NamedElements(editor);
+            WordInputWindowLayoutTests.AssertNoOverlap(elements, window);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
 }

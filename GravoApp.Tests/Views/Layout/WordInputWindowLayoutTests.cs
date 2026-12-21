@@ -74,17 +74,23 @@ public class WordInputWindowLayoutTests
     public void KanaScriptSwitch_WhenJapanese_BecomesVisible()
     {
         var (viewModel, window) = CreateShownWindow(japanese: false);
+        try
+        {
+            var scriptBox = window.FindControl<ComboBox>("KanaScriptBox");
+            scriptBox.Should().NotBeNull("the kana script switch should be a named control in the window");
 
-        var scriptBox = window.FindControl<ComboBox>("KanaScriptBox");
-        scriptBox.Should().NotBeNull("the kana script switch should be a named control in the window");
-
-        // Switch to Japanese to ensure the kana script switch is laid out before measuring the rendered bounds
-        scriptBox!.IsEffectivelyVisible.Should().BeFalse();
-        viewModel.NewLanguages = true;
-        viewModel.LanguageText = "japanese";
-        Dispatcher.UIThread.RunJobs();
-        scriptBox.IsEffectivelyVisible.Should().BeTrue();
-        Dispatcher.UIThread.RunJobs();
+            // Switch to Japanese to ensure the kana script switch is laid out before measuring the rendered bounds
+            scriptBox!.IsEffectivelyVisible.Should().BeFalse();
+            viewModel.NewLanguages = true;
+            viewModel.LanguageText = "japanese";
+            Dispatcher.UIThread.RunJobs();
+            scriptBox.IsEffectivelyVisible.Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>
@@ -95,15 +101,21 @@ public class WordInputWindowLayoutTests
     public void KanaScriptSwitch_IsOnTheLeftAndBelowTheReadingField_WithoutOverlap()
     {
         var (viewModel, window) = CreateShownWindow(japanese: true);
+        try
+        {
+            var scriptBox = window.FindControl<ComboBox>("KanaScriptBox");
 
-        var scriptBox = window.FindControl<ComboBox>("KanaScriptBox");
+            var switchRect = RectInWindow(scriptBox, window);
+            var readingRect = RectInWindow(window.ReadingBox, window);
 
-        var switchRect = RectInWindow(scriptBox, window);
-        var readingRect = RectInWindow(window.ReadingBox, window);
-
-        switchRect.X.Should().BeLessThan(400);
-        switchRect.X.Should().BeLessThan(readingRect.X, "the switch sits left of the word fields");
-        switchRect.Y.Should().BeGreaterThan(readingRect.Y, "the switch sits in the bottom row, below the form");
+            switchRect.X.Should().BeLessThan(400);
+            switchRect.X.Should().BeLessThan(readingRect.X, "the switch sits left of the word fields");
+            switchRect.Y.Should().BeGreaterThan(readingRect.Y, "the switch sits in the bottom row, below the form");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>
@@ -144,8 +156,14 @@ public class WordInputWindowLayoutTests
     public void AllNamedControls_DoNotOverlap()
     {
         var (_, window) = CreateShownWindow(japanese: true);
-
-        var elements = NamedElements(window);
-        AssertNoOverlap(elements, window);
+        try
+        {
+            var elements = NamedElements(window);
+            AssertNoOverlap(elements, window);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 }
