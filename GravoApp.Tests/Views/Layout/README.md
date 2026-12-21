@@ -1,14 +1,15 @@
 # Layout / visual-regression tests
 
-This folder is for **E2E layout checks and visual regression tests** — tests that instantiate real views
-headlessly and assert on rendered geometry (positions, bounds, overlap, visibility in the visual tree).
+This folder contains E2E layout checks and visual regression tests: tests that instantiate real
+views headlessly and assert on rendered geometry (positions, bounds, overlap, visibility in the
+visual tree).
 
-Unit tests (behavior independent of rendering: view-model logic, localization, focus requests, bindings to
-values) live in the sibling folders (`GravoApp.Tests/Views/*.cs`, `GravoApp.Tests/ViewModels/...`) and should
-stay free of pixel assertions.
+In contrast, unit tests cover behaviors independent of rendering, including view-model logic,
+localization, focus requests, and bindings to values. They live in the sibling folders ( e.g.
+`GravoApp.Tests/Views/*.cs`, `GravoApp.Tests/ViewModels/...`) and stay free of pixel assertions.
 
-Layout tests here should assert **approximate boundaries** (e.g. `pos.X.Should().BeLessThan(400)`,
-`rect.Intersects(other).Should().BeFalse()`), not exact grid rows/columns or pixel-perfect coordinates —
-the exact arrangement is a design detail that may change.
+The layout tests here assert only approximate boundaries (e.g. `pos.X.Should().BeLessThan(400)`,
+`rect.Intersects(other).Should().BeFalse()`), not exact grid rows/columns or pixel-perfect
+coordinates, because the exact arrangement is a design detail that may change.
 
-Future: screenshot and Skia-based visual regression tests belong here as well.
+In the future, screenshot and Skia-based visual regression tests can be added here as well.
