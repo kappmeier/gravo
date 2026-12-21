@@ -277,6 +277,23 @@ public class KanaInputBehaviorTests
     }
 
     [AvaloniaTest]
+    public void ScriptSwitch_PreservesTheCaretPosition()
+    {
+        var kanaInputBox = new TextBox();
+        KanaInputBehavior.SetEnabled(kanaInputBox, true);
+        Press(kanaInputBox, Key.K);
+        Press(kanaInputBox, Key.A); // か
+        Press(kanaInputBox, Key.T);
+        Press(kanaInputBox, Key.A); // かた
+        kanaInputBox.CaretIndex = 1;
+        KanaInputBehavior.SetScript(kanaInputBox, KanaScript.Katakana);
+        kanaInputBox.Text.Should().Be("カタ");
+        kanaInputBox.CaretIndex.Should().Be(1, "the caret stays where it was, not at the end");
+        kanaInputBox.SelectionStart.Should().Be(1, "the selection is collapsed at the caret");
+        kanaInputBox.SelectionEnd.Should().Be(1, "the selection is collapsed at the caret");
+    }
+
+    [AvaloniaTest]
     public void SetScript_WhenDisabled_DoesNotThrow_AppliedOnceEnabled()
     {
         var box = new TextBox();

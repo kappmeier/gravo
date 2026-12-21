@@ -70,6 +70,7 @@ public static class KanaInputBehavior
         }
         // The box text may have changed via binding since the last key (e.g. the editor loading a word)
         ResyncIfTextChanged(box, processor);
+        var savedCaretIndex = box.CaretIndex;
         var text = processor.SwitchScript(script);
         if (box.Text == text)
         {
@@ -77,9 +78,8 @@ public static class KanaInputBehavior
         }
         box.Text = text;
         box.SetValue(LastTextProperty, text);
-        box.SelectionStart = text.Length;
-        box.SelectionEnd = text.Length;
-        box.CaretIndex = text.Length;
+        // Restoring the CaretIndex. This automatically collapses the selection (SelectionStart/SelectionEnd).
+        box.CaretIndex = Math.Min(savedCaretIndex, text.Length);
     }
 
     private static void OnKeyDown(object? sender, KeyEventArgs e)
@@ -162,9 +162,7 @@ public static class KanaInputBehavior
     {
         box.Text = newText;
         box.SetValue(LastTextProperty, newText);
-        // Collapse the selection explicitly so the TextBox default does not re-apply it
-        box.SelectionStart = caret;
-        box.SelectionEnd = caret;
+        // Resetting the CaretIndex. This automatically removes a selection.
         box.CaretIndex = caret;
         e.Handled = true;
     }
