@@ -46,6 +46,11 @@ Public Module KanaRomaji
     '''<summary>The longest romaji syllable, used as the greedy match limit. Syllables already maps "n" -> ん.</summary>
     Private ReadOnly MaxSyllableLength As Integer = Syllables.Keys.Max(Function(k) k.Length)
 
+    '''<summary>
+    ''' The onset of "tsu" (つ), excluded from sokuon matching as it is the only syllable onset made of two consonants.
+    ''' </summary>
+    Private Const TsuOnset = "ts"
+
     Sub New()
         For Each kv In Syllables
             KanaToRomajiMap(kv.Value) = kv.Key
@@ -143,14 +148,17 @@ Public Module KanaRomaji
     ''' Tries to match a sokuon (small っ) at the current position.
     ''' </summary>
     ''' <remarks>
-    ''' This matches a doubled consonant, e.g. "tt" in kitte -> きって.
+    ''' This matches a doubled consonant, e.g. "tt" in kitte -> きって. The logic has a special handling to exclude the
+    ''' pair "ts". It is the onset of "tsu" (つ) and no sokuon. It stays pending until the syllable is complete.
     ''' </remarks>
     Private Function TryMatchSokuon(input As String, pos As Integer, len As Integer,
                                    slice As String, result As StringBuilder) As Integer?
         Const SokuonConsonants = "kstcpgbdz"
         If len <> 1 OrElse pos + 1 >= input.Length Then Return Nothing
         If Not SokuonConsonants.Contains(slice) Then Return Nothing
-        If Not SokuonConsonants.Contains(input.Substring(pos + 1, 1)) Then Return Nothing
+        Dim nextChar = input.Substring(pos + 1, 1)
+        If Not SokuonConsonants.Contains(nextChar) Then Return Nothing
+        If slice & nextChar = TsuOnset Then Return Nothing
         result.Append("っ"c)
         Return 1
     End Function

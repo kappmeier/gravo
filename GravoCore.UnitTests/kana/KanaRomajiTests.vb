@@ -80,11 +80,31 @@ Public Class KanaRomajiTests
         result.Remaining.Should().Be("")
     End Sub
 
+    ''' <summary>
+    ''' A doubled consonant becomes a sokuon, also before "tsu": gattsuri -> がっつり.
+    ''' A potential wrong conversion would yield っす instead of っつ.
+    ''' </summary>
     <Test>
-    Public Sub RomajiToKana_SokuonDoubling_ReturnsCorrect()
-        Dim result = KanaRomaji.RomajiToKana("kitte")
-        result.Kana.Should().Be("きって")
+    <TestCase("kitte", "きって")>
+    <TestCase("gattsuri", "がっつり")>
+    Public Sub RomajiToKana_SokuonDoubling_ReturnsCorrect(romaji As String, expected As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji)
+        result.Kana.Should().Be(expected)
         result.Remaining.Should().Be("")
+    End Sub
+
+    ''' <summary>
+    ''' "ts" is the onset of "tsu" (つ) and not a sokuon (a doubled consonant). In IME mode it must stay pending
+    ''' instead of committing a sokuon っ, otherwise typing "tsu" letter by letter yields "っす".
+    ''' </summary>
+    <Test>
+    <TestCase("ts", "", "ts")>
+    <TestCase("tsu", "つ", "")>
+    <TestCase("tt", "っ", "t")>
+    Public Sub RomajiToKana_ImeMode_TsOnset(romaji As String, expectedKana As String, expectedRemaining As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji, KanaRomaji.RomajiMode.Ime)
+        result.Kana.Should().Be(expectedKana)
+        result.Remaining.Should().Be(expectedRemaining)
     End Sub
 
     ''' <summary>
