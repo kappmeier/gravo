@@ -39,12 +39,6 @@ Public Module KanaRomaji
 
     Private ReadOnly KanaToRomajiMap As New Dictionary(Of String, String)(StringComparer.Ordinal)
 
-    ''' <summary>
-    ''' Two-character onsets of all syllables (e.g. "ts" from "tsu", "sh" from "shi"). A consonant
-    ''' pair that starts a syllable is no sokuon (doubled consonant) and must stay pending.
-    ''' </summary>
-    Private ReadOnly SyllableOnsets As New HashSet(Of String)(StringComparer.Ordinal)
-
     Private ReadOnly LongVowelMap As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
         {"ā", "aa"}, {"ī", "ii"}, {"ū", "uu"}, {"ē", "ee"}, {"ō", "oo"}
     }
@@ -52,10 +46,14 @@ Public Module KanaRomaji
     '''<summary>The longest romaji syllable, used as the greedy match limit. Syllables already maps "n" -> ん.</summary>
     Private ReadOnly MaxSyllableLength As Integer = Syllables.Keys.Max(Function(k) k.Length)
 
+    '''<summary>
+    ''' The onset of "tsu" (つ), excluded from sokuon matching as it is the only syllable onset made of two consonants.
+    ''' </summary>
+    Private Const TsuOnset = "ts"
+
     Sub New()
         For Each kv In Syllables
             KanaToRomajiMap(kv.Value) = kv.Key
-            If kv.Key.Length >= 2 Then SyllableOnsets.Add(kv.Key.Substring(0, 2))
         Next
     End Sub
 
@@ -150,9 +148,8 @@ Public Module KanaRomaji
     ''' Tries to match a sokuon (small っ) at the current position.
     ''' </summary>
     ''' <remarks>
-    ''' This matches a doubled consonant, e.g. "tt" in kitte -> きって.
-    ''' A consonant pair that is the onset of a syllable, e.g. "ts" in "tsu" (つ) is no sokuon. In this case, it falls
-    ''' through and nothing is returned. The pair stays pending until the syllable is complete.
+    ''' This matches a doubled consonant, e.g. "tt" in kitte -> きって. The logic has a special handling to exclude the
+    ''' pair "ts". It is the onset of "tsu" (つ) and no sokuon. It stays pending until the syllable is complete.
     ''' </remarks>
     Private Function TryMatchSokuon(input As String, pos As Integer, len As Integer,
                                    slice As String, result As StringBuilder) As Integer?
@@ -161,7 +158,7 @@ Public Module KanaRomaji
         If Not SokuonConsonants.Contains(slice) Then Return Nothing
         Dim nextChar = input.Substring(pos + 1, 1)
         If Not SokuonConsonants.Contains(nextChar) Then Return Nothing
-        If SyllableOnsets.Contains(slice & nextChar) Then Return Nothing
+        If slice & nextChar = TsuOnset Then Return Nothing
         result.Append("っ"c)
         Return 1
     End Function
