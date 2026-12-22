@@ -80,10 +80,16 @@ Public Class KanaRomajiTests
         result.Remaining.Should().Be("")
     End Sub
 
+    ''' <summary>
+    ''' A doubled consonant becomes a sokuon, also before "tsu": gattsuri -> がっつり.
+    ''' A potential wrong conversion would yield っす instead of っつ.
+    ''' </summary>
     <Test>
-    Public Sub RomajiToKana_SokuonDoubling_ReturnsCorrect()
-        Dim result = KanaRomaji.RomajiToKana("kitte")
-        result.Kana.Should().Be("きって")
+    <TestCase("kitte", "きって")>
+    <TestCase("gattsuri", "がっつり")>
+    Public Sub RomajiToKana_SokuonDoubling_ReturnsCorrect(romaji As String, expected As String)
+        Dim result = KanaRomaji.RomajiToKana(romaji)
+        result.Kana.Should().Be(expected)
         result.Remaining.Should().Be("")
     End Sub
 
